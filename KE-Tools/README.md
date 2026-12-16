@@ -6,7 +6,8 @@ fully functional — nothing is a mockup or placeholder.
 
 ## Running it
 
-ToolNest is a static site — no build step, no backend.
+ToolNest's tools run in the browser and need no build step. Scheduled mobile
+reminders use Vercel Functions, Upstash QStash, and Web Push.
 
 1. Unzip the project.
 2. Open `index.html` directly in a browser, **or** serve the folder with any
@@ -21,19 +22,55 @@ ToolNest is a static site — no build step, no backend.
    On supported browsers, ToolNest offers an install card on entry; choose
    **Install app** to use the browser's PWA installation prompt, or select
    **Don't show me again** when dismissing the card.
+   The mobile reminder backend is available only after its environment
+   variables are configured in Vercel.
 
 ## Deploying to Vercel
 
 ToolNest is a static site with no build step. Set the Vercel project Root
-Directory to `KE-Tools` when importing this repository. From the repository
-root in PowerShell, deploy with:
+Directory to `KE-Tools` when importing this repository. Run the deployment
+command from the repository root (not from inside `KE-Tools`) so the configured
+Root Directory is not applied twice:
 
 ```powershell
-cd .\KE-Tools
-npx vercel --prod
+npx vercel deploy . --prod --project toolnest --yes
 ```
 
 On the first run, sign in to Vercel and link the project when prompted.
+
+## Scheduled mobile reminders
+
+Quick Notes, Checklist, and Study Session Planner can send a generic push
+notification 30 minutes after the last edit. Users must enable notifications
+on their mobile device. On iPhone and iPad, ToolNest must be installed to the
+Home Screen. Reminder messages do not contain note text, checklist items, or
+study subjects; the scheduled queue contains only the push subscription and
+tool ID.
+
+To enable delivery while ToolNest is closed:
+
+1. Create an Upstash QStash account and copy its token and current/next signing
+   keys.
+2. Generate a VAPID key pair with `npx web-push generate-vapid-keys --json`.
+3. Add these environment variables to the Vercel project for Production:
+
+   | Variable | Value |
+   |---|---|
+   | `QSTASH_TOKEN` | Upstash QStash token |
+   | `QSTASH_CURRENT_SIGNING_KEY` | Current QStash signing key |
+   | `QSTASH_NEXT_SIGNING_KEY` | Next QStash signing key |
+   | `VAPID_PUBLIC_KEY` | Public key from the generated VAPID pair |
+   | `VAPID_PRIVATE_KEY` | Private key from the generated VAPID pair |
+   | `VAPID_SUBJECT` | Contact URI, such as `mailto:you@example.com` |
+   | `TOOLNEST_PUBLIC_URL` | Production origin, e.g. `https://toolnest-topaz.vercel.app` |
+
+4. Redeploy. On a supported mobile browser, open one of the three tools and
+   tap **Enable mobile reminders**. The browser will ask for notification
+   permission.
+
+Keep all QStash and VAPID private keys in Vercel environment variables; never
+put them in client-side files or commit them. Running the site from a basic
+static file server does not run the reminder API.
 
 ## Third-party libraries (loaded via CDN)
 

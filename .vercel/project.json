@@ -1,0 +1,16 @@
+{
+  "projectId": "prj_1HkhSwf3bb2esgXqC0kVMiyGd4hq",
+  "orgId": "team_rQb7mNjI8ddXzoC1HQ5Hgpnf",
+  "projectName": "toolnest",
+  "settings": {
+    "createdAt": 1790923865458,
+    "framework": null,
+    "devCommand": null,
+    "installCommand": null,
+    "buildCommand": null,
+    "outputDirectory": null,
+    "rootDirectory": "KE-Tools",
+    "directoryListing": false,
+    "nodeVersion": "24.x"
+  }
+}

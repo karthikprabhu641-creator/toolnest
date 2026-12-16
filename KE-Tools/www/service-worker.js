@@ -5,7 +5,7 @@
    CDN (pdf-lib, PDF.js, QR/Barcode) still require
    an internet connection the first time they load.
    ============================================ */
-const CACHE_NAME = "ke-tools-v27";
+const CACHE_NAME = "ke-tools-v28";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -20,6 +20,7 @@ const CORE_ASSETS = [
   "./js/utils.js",
   "./js/icons.js",
   "./js/storage.js",
+  "./js/reminders.js",
   "./js/theme.js",
   "./js/favorites.js",
   "./js/recent.js",
@@ -34,6 +35,51 @@ const CORE_ASSETS = [
   "./assets/toolnest-logo-512.png",
   "./assets/toolnest-logo.png"
 ];
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = {};
+  }
+
+  const messages = {
+    "quick-notes": { body: "You have notes to revisit.", route: "quick-notes" },
+    checklist: { body: "You have checklist items to review.", route: "checklist" },
+    "study-planner": { body: "Your study plan is ready to revisit.", route: "study-planner" },
+  };
+  const reminder = messages[payload.toolId];
+  if (!reminder) return;
+
+  event.waitUntil(self.registration.showNotification("ToolNest reminder", {
+    body: reminder.body,
+    icon: "./assets/toolnest-logo-192.png",
+    badge: "./assets/toolnest-logo-192.png",
+    tag: `toolnest-reminder-${payload.toolId}`,
+    renotify: true,
+    data: { route: reminder.route },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  const route = event.notification.data && event.notification.data.route;
+  const allowedRoutes = new Set(["quick-notes", "checklist", "study-planner"]);
+  event.notification.close();
+  if (!allowedRoutes.has(route)) return;
+
+  const target = new URL(self.registration.scope);
+  target.hash = `/${route}`;
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
+    for (const client of clients) {
+      if (new URL(client.url).origin === target.origin) {
+        await client.navigate(target.href);
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(target.href);
+  }));
+});
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

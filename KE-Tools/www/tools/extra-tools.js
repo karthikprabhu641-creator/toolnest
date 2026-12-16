@@ -229,9 +229,23 @@ window.KE = window.KE || {};
   });
 
   KE.registerTool("study-planner",function(container){
+    const saved=KE.Storage.get("extra:study-planner",null);
+    const studyState=saved&&typeof saved==="object"?saved:{subjects:"",hours:4};
     container.innerHTML=`<div class="form-row"><div class="form-group"><label for="study-subjects">Subjects (one per line)</label><textarea id="study-subjects" placeholder="Math\nPhysics\nHistory"></textarea></div><div class="form-group"><label for="study-hours">Available study hours</label><input id="study-hours" type="number" min="1" value="4"></div></div><button type="button" class="btn btn-accent" id="study-plan">Make a plan</button><div class="result-panel" id="study-plan-output"></div>`;
+    const subjectsInput=container.querySelector("#study-subjects"),hoursInput=container.querySelector("#study-hours");
+    subjectsInput.value=typeof studyState.subjects==="string"?studyState.subjects:"";
+    hoursInput.value=Number.isFinite(Number(studyState.hours))?String(studyState.hours):"4";
+    const reminder=KE.Reminders.mount(container,"study-planner",()=>subjectsInput.value.trim().length>0);
+    function saveStudyInputs(){
+      if(!KE.Storage.set("extra:study-planner",{subjects:subjectsInput.value,hours:hoursInput.value})){
+        U.toast("Could not save your study plan.","error");
+      }
+      reminder.changed();
+    }
+    subjectsInput.addEventListener("input",saveStudyInputs);
+    hoursInput.addEventListener("input",saveStudyInputs);
     container.querySelector("#study-plan").onclick=()=>{
-      const subjects=container.querySelector("#study-subjects").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),hours=Number(container.querySelector("#study-hours").value);
+      const subjects=subjectsInput.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),hours=Number(hoursInput.value);
       if(!subjects.length||!Number.isFinite(hours)||hours<=0){U.toast("Add subjects and a positive number of hours.","error");return;}
       const slots=Math.floor(hours*60/subjects.length),rest=hours*60%subjects.length;
       container.querySelector("#study-plan-output").textContent=subjects.map((s,i)=>`${i+1}. ${s}: ${slots+(i<rest?1:0)} minutes`).join("\n");
@@ -279,15 +293,29 @@ window.KE = window.KE || {};
     container.innerHTML=`<div class="form-group"><label for="quick-notes-input">Your notes (saved in this browser)</label><textarea id="quick-notes-input" style="min-height:260px" placeholder="Write a note..."></textarea></div><div class="helper-text" id="quick-notes-status">Saved locally on this device.</div><button type="button" class="btn btn-secondary" id="quick-notes-clear">Clear notes</button>`;
     const input=container.querySelector("#quick-notes-input"),status=container.querySelector("#quick-notes-status");
     input.value=KE.Storage.get(key,"");
-    input.addEventListener("input",()=>{if(KE.Storage.set(key,input.value))status.textContent="Saved locally.";else status.textContent="Could not save: browser storage is unavailable or full.";});
-    container.querySelector("#quick-notes-clear").onclick=()=>{input.value="";if(KE.Storage.set(key,""))status.textContent="Notes cleared.";else status.textContent="Could not clear notes.";};
+    const reminder=KE.Reminders.mount(container,"quick-notes",()=>input.value.trim().length>0);
+    input.addEventListener("input",()=>{
+      if(KE.Storage.set(key,input.value))status.textContent="Saved locally.";
+      else status.textContent="Could not save: browser storage is unavailable or full.";
+      reminder.changed();
+    });
+    container.querySelector("#quick-notes-clear").onclick=()=>{
+      input.value="";
+      if(KE.Storage.set(key,""))status.textContent="Notes cleared.";
+      else status.textContent="Could not clear notes.";
+      reminder.changed();
+    };
   });
   KE.registerTool("checklist",function(container){
     const key="extra:checklist";
+    const draftKey="extra:checklist-draft";
     let items=KE.Storage.get(key,[]);
     if(!Array.isArray(items))items=[];
     container.innerHTML=`<div class="form-row"><div class="form-group"><label for="checklist-new">New item</label><input id="checklist-new" type="text" placeholder="Add a task"></div><button type="button" class="btn btn-accent" id="checklist-add" style="align-self:end">Add item</button></div><div id="checklist-items"></div>`;
     const list=container.querySelector("#checklist-items");
+    const input=container.querySelector("#checklist-new");
+    input.value=KE.Storage.get(draftKey,"");
+    const reminder=KE.Reminders.mount(container,"checklist",()=>items.some(item=>!item.done)||input.value.trim().length>0);
     function render(){
       list.replaceChildren();
       items.forEach((item,index)=>{
@@ -300,8 +328,23 @@ window.KE = window.KE || {};
         row.append(check,name,remove);list.appendChild(row);
       });
     }
-    function save(){if(!KE.Storage.set(key,items))U.toast("Could not save checklist.","error");}
-    container.querySelector("#checklist-add").onclick=()=>{const input=container.querySelector("#checklist-new");const value=input.value.trim();if(!value)return;items.push({text:value,done:false});input.value="";save();render();};
+    function save(){
+      if(!KE.Storage.set(key,items))U.toast("Could not save checklist.","error");
+      reminder.changed();
+    }
+    input.addEventListener("input",()=>{
+      if(!KE.Storage.set(draftKey,input.value))U.toast("Could not save checklist draft.","error");
+      reminder.changed();
+    });
+    container.querySelector("#checklist-add").onclick=()=>{
+      const value=input.value.trim();
+      if(!value)return;
+      items.push({text:value,done:false});
+      input.value="";
+      if(!KE.Storage.set(draftKey,""))U.toast("Could not clear checklist draft.","error");
+      save();
+      render();
+    };
     render();
   });
   KE.registerTool("random-picker",function(container){

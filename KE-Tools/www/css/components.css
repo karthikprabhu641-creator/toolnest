@@ -24,6 +24,10 @@
   padding:22px;
 }
 .card + .card{ margin-top:16px; }
+.reminder-card{ margin:0 0 18px; padding:16px; }
+.reminder-card h3{ font-size:15px; font-weight:700; margin-bottom:6px; }
+.reminder-card p{ color:var(--text-3); font-size:12px; line-height:1.5; margin:4px 0 10px; }
+.reminder-card .reminder-status{ margin:9px 0 0; }
 
 .tool-header{
   display:flex; align-items:flex-start; justify-content:space-between; gap:14px;
