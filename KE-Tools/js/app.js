@@ -3,7 +3,75 @@
   document.addEventListener("DOMContentLoaded", () => {
     KE.Theme.init();
     showApp();
+    initScrollMotion();
+    initClickMotion();
   });
+
+  function initScrollMotion(){
+    const progress = document.createElement("div");
+    progress.className = "paper-scroll-progress";
+    document.body.appendChild(progress);
+
+    let revealObserver;
+    if("IntersectionObserver" in window){
+      revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if(entry.isIntersecting){
+            entry.target.classList.add("paper-visible");
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold:.08, rootMargin:"0px 0px -4% 0px" });
+    }
+
+    function setupReveal(){
+      const targets = document.querySelectorAll(
+        "#main-content .page-head, #main-content .dash-search, #main-content .section-title, " +
+        "#main-content .tool-card, #main-content .card, #main-content .empty-state, " +
+        "#main-content .result-panel"
+      );
+      targets.forEach(target => {
+        if(target.classList.contains("paper-reveal")) return;
+        target.classList.add("paper-reveal");
+        if(revealObserver) revealObserver.observe(target);
+        else target.classList.add("paper-visible");
+      });
+    }
+
+    function updateProgress(){
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+      progress.style.transform = `scaleX(${scrollHeight > 0 ? Math.min(1, scrollTop / scrollHeight) : 0})`;
+    }
+
+    setupReveal();
+    updateProgress();
+    window.addEventListener("scroll", updateProgress, { passive:true });
+    window.addEventListener("resize", updateProgress);
+    new MutationObserver(() => setupReveal()).observe(
+      document.getElementById("main-content"),
+      { childList:true, subtree:true }
+    );
+  }
+
+  function initClickMotion(){
+    document.addEventListener("pointerdown", (event) => {
+      if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const target = event.target.closest(
+        "button,.btn,.nav-item,.nav-group-toggle,.bn-item,.tool-card,.fav-star,.pm-item,.search-result-item,.tab-btn"
+      );
+      if(!target) return;
+
+      const rect = target.getBoundingClientRect();
+      const ripple = document.createElement("span");
+      ripple.className = "paper-ripple";
+      ripple.style.left = `${event.clientX - rect.left - 9}px`;
+      ripple.style.top = `${event.clientY - rect.top - 9}px`;
+      if(getComputedStyle(target).position === "static") target.style.position = "relative";
+      target.appendChild(ripple);
+      ripple.addEventListener("animationend", () => ripple.remove());
+    });
+  }
 
   function showApp(){
     const shell = document.getElementById("app-shell");

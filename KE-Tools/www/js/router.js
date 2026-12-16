@@ -336,7 +336,7 @@ KE.Router = (function(){
         From student utilities and developer tools to image, productivity, and everyday utilities, ToolNest helps you get things done without jumping between multiple websites or applications.
       </p>
       <p style="color:var(--text-2);font-size:14px;line-height:1.7;max-width:64ch;margin-top:14px;">
-        Built around a modern liquid-glass interface, ToolNest combines simplicity, speed, and a polished visual experience while keeping every tool easy to access.
+        Built around a warm papercut interface, ToolNest combines simplicity, speed, and a polished visual experience while keeping every tool easy to access.
       </p>
       <p style="color:var(--cyan);font-size:15px;font-weight:700;margin-top:22px;">One place. Many tools. Zero clutter.</p>`;
     container.appendChild(card);

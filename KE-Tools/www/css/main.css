@@ -93,18 +93,25 @@ img{ max-width:100%; display:block; }
 .ke-mark{
   --size:38px;
   width:var(--size); height:var(--size);
-  border-radius:10px;
+  border-radius:0;
   position:relative;
   display:flex; align-items:center; justify-content:center;
-  background:linear-gradient(155deg, var(--blue) 0%, var(--cyan) 100%);
-  box-shadow:0 6px 18px -6px var(--blue-soft);
+  background:transparent;
+  border:0;
+  box-shadow:none;
   flex-shrink:0;
 }
 .ke-mark::after{
-  content:"";
-  position:absolute; left:14%; right:14%; bottom:12%;
-  height:2px; background:var(--gold);
-  border-radius:2px;
+  content:none;
+}
+.ke-mark img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  border-radius:0;
 }
 .ke-mark span{
   font-weight:800;
