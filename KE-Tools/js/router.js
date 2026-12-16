@@ -309,7 +309,7 @@ KE.Router = (function(){
       quotes:"Get random quotes from sad, happy, crazy, love, nature, motivation and wisdom categories.",
       "typing-test":"Measure typing speed in WPM and accuracy with timed tests.",
       invoice:"Create a simple invoice with items, tax and printable output.",
-      dice:"Roll up to 12 dice with selectable side counts.",
+      dice:"Roll a 3D six-sided die with animated motion and rolling sound.",
       "tic-tac-toe":"Play a local two-player Tic Tac Toe game.",
       "coin-toss":"Flip a virtual coin and track heads and tails.",
     };
