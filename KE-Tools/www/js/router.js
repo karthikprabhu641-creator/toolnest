@@ -40,7 +40,7 @@ KE.Router = (function(){
     KE.CATEGORY_ORDER.forEach(cat => {
       const items = KE.Registry.filter(t => t.cat === cat.id);
       html += `
-        <div class="nav-group open" data-group="${cat.id}">
+        <div class="nav-group" data-group="${cat.id}">
           <div class="nav-group-toggle">
             <span>${cat.label}</span>
             <span class="chev">›</span>
