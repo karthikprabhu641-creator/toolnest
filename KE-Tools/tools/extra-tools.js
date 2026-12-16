@@ -179,7 +179,9 @@ window.KE = window.KE || {};
       container.innerHTML=`<div class="form-row">${fields.map(f=>makeInput(`${id}-${f[0]}`,f[1],f[2]||"number",f[3],f[4])).join("")}</div><button type="button" class="btn btn-accent" id="${id}-calculate">Calculate</button><pre class="code-output" id="${id}-result" style="margin-top:16px;white-space:pre-wrap"></pre><div class="helper-text">${esc(description||"")}</div>`;
       const output=container.querySelector(`#${id}-result`);
       container.querySelector(`#${id}-calculate`).onclick=()=>{
-        const values=fields.map(f=>Number(container.querySelector(`#${id}-${f[0]}`).value));
+        const inputs=fields.map(f=>container.querySelector(`#${id}-${f[0]}`).value.trim());
+        if(inputs.some(value=>value==="")){U.toast("Complete every field before calculating.","error");return;}
+        const values=inputs.map(Number);
         if(values.some(value=>!Number.isFinite(value))){U.toast("Enter valid numbers in every field.","error");return;}
         try{output.textContent=calculate(...values);}catch(error){U.toast(error.message,"error");}
       };
@@ -205,8 +207,8 @@ window.KE = window.KE || {};
   KE.registerTool("average-calculator",function(container){
     container.innerHTML=`<div class="form-group"><label for="average-numbers">Numbers (comma-separated)</label><textarea id="average-numbers">10, 20, 30</textarea></div><button type="button" class="btn btn-accent" id="average-calculate">Calculate</button><pre class="code-output" id="average-result" style="margin-top:16px;white-space:pre-wrap"></pre>`;
     container.querySelector("#average-calculate").onclick=()=>{
-      const raw=container.querySelector("#average-numbers").value,values=raw.split(",").map(s=>Number(s.trim()));
-      if(!raw.trim()||values.some(v=>!Number.isFinite(v))){U.toast("Enter comma-separated numbers.","error");return;}
+      const raw=container.querySelector("#average-numbers").value,tokens=raw.split(",").map(s=>s.trim()),values=tokens.map(Number);
+      if(!raw.trim()||tokens.some(token=>token==="")||values.some(v=>!Number.isFinite(v))){U.toast("Enter comma-separated numbers.","error");return;}
       const mean=values.reduce((sum,v)=>sum+v,0)/values.length,sorted=values.slice().sort((a,b)=>a-b),mid=Math.floor(sorted.length/2),median=sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
       container.querySelector("#average-result").textContent=`Count: ${values.length}\nMean: ${mean}\nMedian: ${median}\nMinimum: ${sorted[0]}\nMaximum: ${sorted[sorted.length-1]}`;
     };
@@ -368,7 +370,7 @@ window.KE = window.KE || {};
     container.querySelector("#random-generate").onclick=()=>{
       const min=Number(container.querySelector("#random-min").value),max=Number(container.querySelector("#random-max").value);
       if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||min>max){U.toast("Enter whole-number bounds with minimum no larger than maximum.","error");return;}
-      const range=max-min+1;if(range>Number.MAX_SAFE_INTEGER){U.toast("Range is too large.","error");return;}
+      const range=max-min+1;if(range>4294967296){U.toast("Choose a range no larger than 4,294,967,296 values.","error");return;}
       const cryptoObj=window.crypto;
       const value=cryptoObj&&cryptoObj.getRandomValues?min+Math.floor(cryptoObj.getRandomValues(new Uint32Array(1))[0]/4294967296*range):min+Math.floor(Math.random()*range);
       container.querySelector("#random-result").textContent=String(value);
@@ -537,10 +539,10 @@ window.KE = window.KE || {};
   });
   KE.registerTool("memory-match",function(container){
     const symbols=["🍋","🌿","🍊","🌼","🍇","🌙","⭐","🍒"];
-    let cards=[],open=[],matched=0,lock=false;
+    let cards=[],open=[],matched=0,lock=false,revealTimeout=0;
     container.innerHTML=`<div class="helper-text" id="memory-status">Find matching pairs.</div><div id="memory-board" style="display:grid;grid-template-columns:repeat(4,minmax(52px,1fr));gap:10px;margin-top:12px;max-width:520px"></div><button type="button" class="btn btn-secondary" id="memory-reset" style="margin-top:14px">New game</button>`;
     const board=container.querySelector("#memory-board");
-    function start(){cards=[...symbols,...symbols].sort(()=>Math.random()-.5).map(symbol=>({symbol,matched:false}));open=[];matched=0;lock=false;render();}
+    function start(){clearTimeout(revealTimeout);cards=[...symbols,...symbols].sort(()=>Math.random()-.5).map(symbol=>({symbol,matched:false}));open=[];matched=0;lock=false;render();}
     function render(){
       board.replaceChildren();
       cards.forEach((card,index)=>{
@@ -549,12 +551,12 @@ window.KE = window.KE || {};
         button.onclick=()=>{
           if(lock||open.includes(index)||card.matched)return;
           open.push(index);render();
-          if(open.length===2){lock=true;const [a,b]=open;if(cards[a].symbol===cards[b].symbol){cards[a].matched=cards[b].matched=true;matched+=2;open=[];lock=false;container.querySelector("#memory-status").textContent=matched===cards.length?"You found every pair!":"Match found.";render();}else setTimeout(()=>{open=[];lock=false;render();},700);}
+          if(open.length===2){lock=true;const [a,b]=open;if(cards[a].symbol===cards[b].symbol){cards[a].matched=cards[b].matched=true;matched+=2;open=[];lock=false;container.querySelector("#memory-status").textContent=matched===cards.length?"You found every pair!":"Match found.";render();}else revealTimeout=setTimeout(()=>{open=[];lock=false;render();},700);}
         };
         board.appendChild(button);
       });
     }
-    container.querySelector("#memory-reset").onclick=start;start();
+    container.querySelector("#memory-reset").onclick=start;container._cleanup=()=>clearTimeout(revealTimeout);start();
   });
   KE.registerTool("playing-card",function(container){
     const suits=["♠","♥","♦","♣"],ranks=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
