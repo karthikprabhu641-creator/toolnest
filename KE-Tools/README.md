@@ -64,9 +64,11 @@ To enable delivery while ToolNest is closed:
    | `VAPID_SUBJECT` | Contact URI, such as `mailto:you@example.com` |
    | `TOOLNEST_PUBLIC_URL` | Production origin, e.g. `https://toolnest-topaz.vercel.app` |
 
-4. Redeploy. On a supported mobile browser, open one of the three tools and
-   tap **Enable mobile reminders**. The browser will ask for notification
-   permission.
+4. Redeploy. In ToolNest on a supported mobile browser, open **About ToolNest**.
+   In the **Mobile reminders** section below the
+   ToolNest description, tap **Enable mobile reminders**. The browser will ask
+   for notification permission. The section lists Quick Notes, Checklist, and
+   Study Session Planner as the tools that can send reminders.
 
 Keep all QStash and VAPID private keys in Vercel environment variables; never
 put them in client-side files or commit them. Running the site from a basic
@@ -119,8 +121,11 @@ KE-Tools/
     ├── developer/      11 tools
     ├── image/          6 tools
     ├── pdf/            8 tools
-    └── utilities/      10 tools
+    ├── utilities/      10 tools
+    └── games/          chess game, local rules engine and styles
 ```
+
+Chess works offline in both local two-player and computer-opponent modes.
 
 ## Notes
 

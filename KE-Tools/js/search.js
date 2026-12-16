@@ -78,6 +78,7 @@ KE.Registry = [
   { id:"invoice", name:"Invoice Generator", cat:"productivity", catLabel:"Productivity", icon:"invoice", kw:"invoice generator bill tax items print" },
   { id:"dice", name:"Dice Roller", cat:"games", catLabel:"Games", icon:"dice", kw:"dice roller random d6 d20" },
   { id:"tic-tac-toe", name:"Tic Tac Toe", cat:"games", catLabel:"Games", icon:"game", kw:"tic tac toe noughts crosses game" },
+  { id:"chess", name:"Chess", cat:"games", catLabel:"Games", icon:"game", kw:"chess board two player bot computer strategy" },
   { id:"coin-toss", name:"Coin Toss", cat:"games", catLabel:"Games", icon:"coin", kw:"coin flip heads tails random" },
 
   // ---------- New tools ----------

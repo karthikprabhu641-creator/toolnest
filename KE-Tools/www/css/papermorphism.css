@@ -140,6 +140,11 @@ body::before,body::after{ display:none; }
   backdrop-filter:none;
 }
 .menu-btn:active,.icon-btn:active{ box-shadow:none; transform:translate(2px,2px); }
+.tool-help-panel{
+  background:var(--paper-deep); border:2px solid var(--ink);
+  box-shadow:3px 4px 0 var(--border-soft);
+}
+.tool-help-panel h3{ color:var(--ink); }
 
 .avatar-btn{
   border:2px solid var(--ink);

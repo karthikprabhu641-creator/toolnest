@@ -216,8 +216,17 @@ KE.Router = (function(){
 
     header.querySelector(".tool-title-icon").innerHTML = KE.Icons.svg(t.icon);
 
+    const headerActions = KE.Utils.el("div", { class:"tool-header-actions" });
+    const infoBtn = KE.Utils.el("button", {
+      class:"icon-btn tool-info-button",
+      type:"button",
+      "aria-label":`How to use ${t.name}`,
+      "aria-expanded":"false",
+      "aria-controls":`tool-help-${id}`,
+      title:"What this tool does and how to use it",
+    }, "i");
     const favBtn = KE.Utils.el("button", {
-      class:"icon-btn", "aria-label":"Toggle favorite", style:"font-size:17px;",
+      class:"icon-btn", type:"button", "aria-label":"Toggle favorite", style:"font-size:17px;",
       onclick:() => {
         const nowFav = KE.Favorites.toggle(id);
         favBtn.innerHTML = KE.Icons.svg("star");
@@ -227,11 +236,21 @@ KE.Router = (function(){
     });
     if(KE.Favorites.isFav(id)) favBtn.style.color = "var(--gold)";
     favBtn.innerHTML = KE.Icons.svg("star");
-    header.appendChild(favBtn);
+    headerActions.append(infoBtn, favBtn);
+    header.appendChild(headerActions);
 
     const card = KE.Utils.el("div", { class:"card" });
     card.appendChild(header);
     const body = KE.Utils.el("div", { id:"tool-body" });
+    const helpPanel = KE.Utils.el("section", { class:"tool-help-panel", id:`tool-help-${id}` });
+    helpPanel.hidden = true;
+    infoBtn.addEventListener("click", () => {
+      const show = helpPanel.hidden;
+      if(show) populateToolHelp(helpPanel, id, body);
+      helpPanel.hidden = !show;
+      infoBtn.setAttribute("aria-expanded", String(show));
+    });
+    card.appendChild(helpPanel);
     card.appendChild(body);
 
     container.appendChild(card);
@@ -243,6 +262,72 @@ KE.Router = (function(){
       console.error(e);
       body.innerHTML = `<div class="code-output error-text">This tool hit an unexpected error: ${KE.Utils.escapeHtml(e.message)}. Try reloading the page.</div>`;
     }
+  }
+
+  function populateToolHelp(panel, id, body){
+    panel.replaceChildren();
+    panel.appendChild(KE.Utils.el("h3", {}, "What this tool does"));
+    panel.appendChild(KE.Utils.el("p", { class:"tool-help-description" }, toolDescription(id)));
+    panel.appendChild(KE.Utils.el("h3", {}, "How to use it"));
+
+    const labels = uniqueText(Array.from(body.querySelectorAll("label"), label => {
+      const field = label.htmlFor ? document.getElementById(label.htmlFor) : label.querySelector("input, textarea, select");
+      return field && body.contains(field) && (field.disabled || field.readOnly || field.type === "hidden")
+        ? ""
+        : label.textContent;
+    }));
+    const placeholders = uniqueText(Array.from(
+      body.querySelectorAll("input[placeholder], textarea[placeholder]"),
+      field => field.disabled || field.readOnly ? "" : field.getAttribute("placeholder")
+    ));
+    const fields = labels.length ? labels : placeholders;
+    const actions = uniqueText(Array.from(body.querySelectorAll("button"), button => {
+      if (button.hidden || button.closest('[role="grid"]') || button.getClientRects().length === 0) return "";
+      return button.getAttribute("aria-label") || button.textContent;
+    }));
+    const primaryActions = actions
+      .filter(action => !/\b(clear|reset|copy|download|remove|delete|close|back|undo|redo)\b/i.test(action))
+      .slice(0, 3);
+    const utilityActions = actions
+      .filter(action => /\b(clear|reset|copy|download|remove|delete|close|back|undo|redo)\b/i.test(action))
+      .slice(0, 3);
+
+    const steps = [];
+    if(id === "chess"){
+      steps.push("Choose Two players to play locally, or Play against the bot to play as White against the computer.");
+      steps.push("Select one of your pieces, then choose a highlighted square to make a legal move.");
+      steps.push("In bot mode, choose Easy or Smart. Set Pawn promotion before moving a pawn to the last rank.");
+      steps.push("Use Undo move to take back the last move, or start a New game.");
+    }else{
+      if(fields.length){
+        const listedFields = fields.slice(0, 4).map(field => `“${field}”`).join(", ");
+        const extraFields = fields.length > 4 ? `, and ${fields.length - 4} more` : "";
+        steps.push(`Enter or choose values for ${listedFields}${extraFields}.`);
+      }
+      if(primaryActions.length){
+        steps.push(`Select ${primaryActions.map(action => `“${action}”`).join(", ")} to run or control the tool.`);
+      } else if(!fields.length && actions.length){
+        steps.push(`Use ${actions.slice(0, 3).map(action => `“${action}”`).join(", ")} to interact with the tool.`);
+      } else if(fields.length){
+        steps.push("The result updates as you change the fields.");
+      } else {
+        steps.push("No setup is needed; the tool updates automatically or follows its on-screen prompts.");
+      }
+      if(utilityActions.length){
+        steps.push(`Optional actions: ${utilityActions.map(action => `“${action}”`).join(", ")}.`);
+      }
+      steps.push("Follow any prompts shown on the page. Results appear in the tool; use its copy or download option when available.");
+    }
+
+    const list = document.createElement("ol");
+    steps.forEach(step => list.appendChild(KE.Utils.el("li", {}, step)));
+    panel.appendChild(list);
+  }
+
+  function uniqueText(values){
+    return [...new Set(values
+      .map(value => String(value || "").replace(/\s+/g, " ").trim())
+      .filter(value => value && value.length <= 90))];
   }
 
   function toolDescription(id){
@@ -311,9 +396,76 @@ KE.Router = (function(){
       invoice:"Create a simple invoice with items, tax and printable output.",
       dice:"Roll a 3D six-sided die with animated motion and rolling sound.",
       "tic-tac-toe":"Play a local two-player Tic Tac Toe game.",
+      chess:"Play a complete chess game locally with another person or against an easy or smart computer opponent.",
       "coin-toss":"Flip a virtual coin and track heads and tails.",
+      "text-case-converter":"Change text between uppercase, lowercase, title case and other common text formats.",
+      "slug-generator":"Turn a title or phrase into a URL-friendly slug.",
+      "json-typescript":"Generate TypeScript types from a JSON sample.",
+      "yaml-json":"Convert YAML data to JSON.",
+      "xml-formatter":"Format XML with indentation so it is easier to read.",
+      "css-minifier":"Remove unnecessary whitespace from CSS to make it smaller.",
+      "unicode-inspector":"Inspect the Unicode code points and character details in text.",
+      "sql-formatter":"Format SQL queries for easier reading.",
+      "html-preview":"Preview HTML in an isolated browser preview.",
+      "text-diff":"Compare two text blocks and identify their differences.",
+      "uuid-validator":"Check whether a value has a valid UUID format.",
+      "json-escape":"Escape text for a JSON string or unescape JSON string content.",
+      "json-schema":"Generate a JSON Schema from a sample JSON value.",
+      "lorem-generator":"Generate Lorem Ipsum placeholder text.",
+      "text-reverser":"Reverse text by character or word.",
+      "palindrome-checker":"Check whether text reads the same forward and backward.",
+      "duplicate-line-remover":"Remove repeated lines from text.",
+      "line-sorter":"Sort lines of text into alphabetical order.",
+      "reading-time":"Estimate how long text will take to read.",
+      "character-frequency":"Count how often each character appears in text.",
+      "word-frequency":"Count how often each word appears in text.",
+      "study-planner":"Organize subjects into study sessions based on your available time.",
+      "exam-countdown":"Calculate how many days remain until an exam.",
+      "flashcards":"Create question-and-answer cards and use them to review a subject.",
+      "grade-planner":"Work out the marks needed to reach a target grade.",
+      "study-break-planner":"Plan focused study periods and breaks.",
+      "tip-calculator":"Calculate a tip and the total amount each person should pay.",
+      "sales-tax":"Calculate sales tax and the final price.",
+      "percentage-change":"Calculate the percentage increase or decrease between two values.",
+      "split-bill":"Divide a bill among people, with an optional tip.",
+      "average-calculator":"Calculate the average (mean) of a list of numbers.",
+      "ratio-calculator":"Simplify a ratio or scale it proportionally.",
+      "savings-goal":"Estimate regular savings needed to reach a savings target.",
+      "pace-calculator":"Calculate running pace, speed or time from a distance.",
+      "image-info":"View an image's dimensions, file size and other available details.",
+      "image-palette":"Extract a palette of prominent colors from an image.",
+      "grayscale-image":"Convert an image to grayscale.",
+      "favicon-maker":"Create downloadable favicon images from a source image.",
+      "pdf-info":"View a PDF's page count and available document details.",
+      "pdf-watermark":"Add a text watermark to PDF pages.",
+      "pdf-page-numbers":"Add page numbers to a PDF.",
+      "pdf-reverse-pages":"Reverse the order of pages in a PDF.",
+      "quick-notes":"Write and save private notes in this browser on this device.",
+      checklist:"Create a to-do checklist and keep its items saved in this browser.",
+      "random-picker":"Choose a random name from a list.",
+      "habit-tracker":"Record daily habits and follow your progress over time.",
+      "date-countdown":"See how many days remain until a selected date.",
+      "business-days":"Count weekdays between two dates.",
+      "time-arithmetic":"Add or subtract a duration from a time.",
+      "work-hours":"Calculate shift duration after accounting for breaks.",
+      "random-number":"Generate a random number within a range you choose.",
+      "base-converter":"Convert numbers between binary, decimal, hexadecimal and other bases.",
+      "color-contrast":"Check the contrast ratio between two colors for accessibility.",
+      "password-checker":"Check a password's strength locally in your browser.",
+      "file-size-converter":"Convert a file size between bytes and larger units.",
+      "cooking-converter":"Convert common cooking measurements between units.",
+      "network-status":"Show whether this browser currently reports an internet connection.",
+      "rock-paper-scissors":"Play Rock Paper Scissors against a random computer choice.",
+      "memory-match":"Find matching pairs by turning over cards.",
+      "playing-card":"Draw random playing cards from a virtual deck.",
+      "reaction-test":"Measure how quickly you respond when the signal appears.",
+      "higher-lower":"Guess whether the next number will be higher or lower.",
     };
-    return map[id] || "Use this tool locally in your browser.";
+    if(map[id]) return map[id];
+    const tool = KE.getTool(id);
+    return tool
+      ? `${tool.name} helps with ${tool.kw.replace(/\s+/g, ", ")}.`
+      : "Use the controls below and follow the on-screen instructions.";
   }
 
   function renderAbout(container){
@@ -340,6 +492,9 @@ KE.Router = (function(){
       </p>
       <p style="color:var(--cyan);font-size:15px;font-weight:700;margin-top:22px;">One place. Many tools. Zero clutter.</p>`;
     container.appendChild(card);
+    const reminders = KE.Utils.el("div");
+    container.appendChild(reminders);
+    KE.Reminders.mountSettings(reminders);
   }
 
   function renderNotFound(container, route){

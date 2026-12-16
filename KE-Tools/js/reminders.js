@@ -82,8 +82,8 @@ KE.Reminders = (function(){
     return registration.pushManager.getSubscription();
   }
 
-  function mount(container, toolId, hasContent){
-    if (!TOOL_NAMES[toolId] || !isMobileDevice()) return { changed: function(){} };
+  function mount(container, toolId, hasContent, showControls = false){
+    if (!TOOL_NAMES[toolId] || (!showControls && !isMobileDevice())) return { changed: function(){} };
 
     const panel = document.createElement("section");
     panel.className = "card reminder-card";
@@ -91,14 +91,21 @@ KE.Reminders = (function(){
     heading.textContent = "Mobile reminders";
     const description = document.createElement("p");
     description.textContent = "Get a generic notification 30 minutes after your last edit. Your text stays on this device.";
+    const toolsList = document.createElement("ul");
+    toolsList.className = "reminder-tools";
+    TOOL_IDS.forEach(id => {
+      const item = document.createElement("li");
+      item.textContent = TOOL_NAMES[id];
+      toolsList.appendChild(item);
+    });
     const action = document.createElement("button");
     action.type = "button";
     action.className = "btn btn-secondary";
     const status = document.createElement("p");
     status.className = "helper-text reminder-status";
     status.setAttribute("aria-live", "polite");
-    panel.append(heading, description, action, status);
-    container.insertBefore(panel, container.firstChild);
+    panel.append(heading, description, toolsList, action, status);
+    if (showControls) container.appendChild(panel);
 
     const state = readState(toolId);
     let serviceReady = false;
@@ -113,6 +120,12 @@ KE.Reminders = (function(){
     let serviceError = "";
 
     function render(){
+      if (showControls && !isMobileDevice()) {
+        action.disabled = true;
+        action.textContent = "Available on mobile";
+        status.textContent = "Open ToolNest on your phone to manage reminders.";
+        return;
+      }
       if (!isSupported()) {
         action.disabled = true;
         status.textContent = "This browser does not support mobile push notifications.";
@@ -143,6 +156,10 @@ KE.Reminders = (function(){
     }
 
     async function loadServiceConfig(){
+      if (showControls && !isMobileDevice()) {
+        render();
+        return;
+      }
       try {
         const response = await fetch("/api/reminders/config", { cache: "no-store" });
         const result = await response.json().catch(() => ({}));
@@ -281,7 +298,8 @@ KE.Reminders = (function(){
           saveState(toolId, state);
         }
         feedback = "Mobile notifications enabled.";
-        requestReconcile();
+        if (showControls) await schedulePendingReminders();
+        else requestReconcile();
       } catch (error) {
         feedback = error.message || "Could not enable mobile notifications.";
         status.textContent = feedback;
@@ -338,5 +356,27 @@ KE.Reminders = (function(){
     return { changed };
   }
 
-  return { mount };
+  async function schedulePendingReminders(){
+    const subscription = await getSubscription();
+    if (!subscription) return;
+    for (const toolId of TOOL_IDS) {
+      const state = readState(toolId);
+      if (!state.dueAt || state.dueAt <= Date.now()) continue;
+      const result = await sendRequest({
+        action: "schedule",
+        toolId,
+        subscription: subscription.toJSON(),
+        dueAt: state.dueAt,
+        previousMessageId: state.messageId,
+      });
+      state.messageId = result.messageId;
+      saveState(toolId, state);
+    }
+  }
+
+  function mountSettings(container){
+    return mount(container, TOOL_IDS[0], function(){ return false; }, true);
+  }
+
+  return { mount, mountSettings };
 })();
