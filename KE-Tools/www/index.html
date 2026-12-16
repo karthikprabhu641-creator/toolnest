@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 
 <head>
   <meta charset="UTF-8" />
@@ -7,7 +7,7 @@
   <title>ToolNest</title>
   <meta name="description"
     content="ToolNest: student, developer, image, PDF and everyday utilities that run entirely in your browser." />
-  <meta name="theme-color" content="#0e1524" />
+  <meta name="theme-color" content="#eee9da" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="assets/toolnest-logo.png" type="image/png" />
   <link rel="apple-touch-icon" href="assets/toolnest-logo.png" />
@@ -18,73 +18,13 @@
   <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/tools.css" />
   <link rel="stylesheet" href="css/responsive.css" />
-  <link rel="stylesheet" href="css/glass.css" />
+  <link rel="stylesheet" href="../css/papermorphism.css" />
 </head>
 
 <body>
 
-  <!-- ============ AUTH SCREEN ============ -->
-  <div id="auth-screen" class="hidden">
-    <div class="auth-card">
-      <div class="auth-brand">
-        <div class="ke-mark"><img src="assets/toolnest-logo.png" alt="" /></div>
-        <h1>ToolNest</h1>
-        <p>Simple tools. Built for everyday work.</p>
-      </div>
-
-      <div class="auth-tabs">
-        <div class="auth-tab active" data-tab="login">Log in</div>
-        <div class="auth-tab" data-tab="signup">Sign up</div>
-      </div>
-
-      <form id="login-form" autocomplete="on">
-        <div class="field">
-          <label for="login-email">Email or username</label>
-          <input type="text" id="login-email" required autocomplete="username" />
-        </div>
-        <div class="field">
-          <label for="login-password">Password</label>
-          <input type="password" id="login-password" required autocomplete="current-password" />
-        </div>
-        <div class="field-error" id="login-error"></div>
-        <label class="auth-remember"><input type="checkbox" checked disabled /> Keep me signed in on this device</label>
-        <button type="submit" class="btn-primary">Log in</button>
-      </form>
-
-      <form id="signup-form" class="hidden" autocomplete="on">
-        <div class="field">
-          <label for="signup-name">Name</label>
-          <input type="text" id="signup-name" required autocomplete="name" />
-        </div>
-        <div class="field">
-          <label for="signup-email">Email</label>
-          <input type="email" id="signup-email" required autocomplete="email" />
-        </div>
-        <div class="field">
-          <label for="signup-password">Password</label>
-          <input type="password" id="signup-password" required autocomplete="new-password" />
-        </div>
-        <div class="field">
-          <label for="signup-confirm">Confirm password</label>
-          <input type="password" id="signup-confirm" required autocomplete="new-password" />
-        </div>
-        <div class="field-error" id="signup-error"></div>
-        <button type="submit" class="btn-primary">Create account</button>
-      </form>
-
-      <div class="auth-foot">
-        <span id="login-form-foot">Don't have an account? <span class="auth-switch-link" data-switch="signup">Sign
-            up</span></span>
-        <span id="signup-form-foot" class="hidden">Already have an account? <span class="auth-switch-link"
-            data-switch="login">Log in</span></span>
-      </div>
-      <div class="auth-note"><span class="auth-note-icon"></span> Sign-in is stored on this device only. ToolNest does
-        not use a real authentication server.</div>
-    </div>
-  </div>
-
   <!-- ============ APP SHELL ============ -->
-  <div id="app-shell" class="hidden">
+  <div id="app-shell">
     <header class="topbar">
       <button class="menu-btn" id="menu-btn" aria-label="Open menu"><span class="menu-ico"></span></button>
       <div class="brand">
@@ -92,7 +32,6 @@
         <span>ToolNest</span>
       </div>
       <div class="topbar-spacer"></div>
-      <button class="icon-btn" id="theme-toggle" title="Toggle theme"><span class="theme-ico"></span></button>
       <button class="avatar-btn" id="avatar-btn" aria-label="Account menu">K</button>
     </header>
 
@@ -117,7 +56,6 @@
   <script src="js/favorites.js"></script>
   <script src="js/recent.js"></script>
   <script src="js/search.js"></script>
-  <script src="js/auth.js"></script>
   <script src="js/router.js"></script>
 
   <!-- ============ TOOL LIBRARIES (CDN, documented in README) ============ -->

@@ -17,7 +17,7 @@ ToolNest is a static site — no build step, no backend.
    python3 -m http.server 8080
    # then open http://localhost:8080
    ```
-3. Sign up with any name/email/password (see "Login" below) and you're in.
+3. Open the site and use the tools directly. No login or account is required.
 
 ## Deploying to Vercel
 
@@ -31,14 +31,6 @@ npx vercel --prod
 ```
 
 On the first run, sign in to Vercel and link the project when prompted.
-
-## Login
-
-The login/signup screen is the **only** simulated part of this app, per the
-original spec. Accounts are stored in `localStorage` on your own device —
-there is no server, and no real authentication happens. Anyone using the
-same browser profile can see the account list in dev tools. Do not reuse a
-real password here.
 
 ## Third-party libraries (loaded via CDN)
 
@@ -93,6 +85,8 @@ KE-Tools/
 
 - Theme (dark/light/system), favorites and recently-used tools are all
   saved to `localStorage` and persist between visits.
+- The interface uses a warm papermorphism/papercut visual system with
+  hard-edged paper shadows, cutout accents and textured light/dark themes.
 - Global search: press **Ctrl+K** (or tap the search bar / bottom-nav search
   icon on mobile).
 - All image/PDF processing happens locally in-memory using Canvas /

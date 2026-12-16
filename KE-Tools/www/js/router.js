@@ -137,12 +137,9 @@ KE.Router = (function(){
   }
 
   function renderDashboard(container){
-    const user = KE.Auth.currentUser();
-    const firstName = user ? user.name.split(" ")[0] : "there";
-
     const wrap = KE.Utils.el("div");
     wrap.appendChild(KE.Utils.el("div", { class:"page-head" }, [
-      KE.Utils.el("h1", {}, `Welcome back, ${KE.Utils.escapeHtml(firstName)}`),
+      KE.Utils.el("h1", {}, "Welcome to ToolNest"),
       KE.Utils.el("p", {}, "What do you want to do today?"),
     ]));
 
