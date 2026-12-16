@@ -22,7 +22,9 @@ window.KE = window.KE || {};
     const from=container.querySelector('#tz-from'),to=container.querySelector('#tz-to');
     zones.forEach(z=>{from.add(new Option(z,z));to.add(new Option(z,z));});
     from.value='Asia/Kolkata'; to.value='America/New_York';
-    const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); container.querySelector('#tz-date').value=d.toISOString().slice(0,10);
+    const d=new Date();
+    const localDate=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+    container.querySelector('#tz-date').value=localDate;
     function render(){
       try{
         const date=container.querySelector('#tz-date').value, time=container.querySelector('#tz-time').value||'12:00';

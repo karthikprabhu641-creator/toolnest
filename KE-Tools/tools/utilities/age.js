@@ -2,11 +2,23 @@
    KE Tools — Age Calculator
    ============================================ */
 KE.registerTool("age", function(container){
+  function toDateInputValue(date){
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+  function parseDate(value){
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  }
+  const today = toDateInputValue(new Date());
+
   container.innerHTML = `
     <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
     <div class="form-row">
-      <div class="form-group"><label>Date of birth</label><input type="date" id="age-dob" max="${new Date().toISOString().slice(0,10)}" /></div>
-      <div class="form-group"><label>As of date</label><input type="date" id="age-asof" value="${new Date().toISOString().slice(0,10)}" /></div>
+      <div class="form-group"><label>Date of birth</label><input type="date" id="age-dob" max="${today}" /></div>
+      <div class="form-group"><label>As of date</label><input type="date" id="age-asof" value="${today}" /></div>
     </div>
     <div class="btn-row"><button class="btn btn-accent" id="age-calc">Calculate age</button></div>
     <div id="age-result"></div>
@@ -17,8 +29,8 @@ KE.registerTool("age", function(container){
 
   container.querySelector("#age-calc").addEventListener("click", () => {
     if(!dob.value){ KE.Utils.toast("Choose a date of birth.", "error"); return; }
-    const birth = new Date(dob.value);
-    const ref = new Date(asOf.value || new Date());
+    const birth = parseDate(dob.value);
+    const ref = parseDate(asOf.value || today);
     if(birth > ref){ KE.Utils.toast("Date of birth can't be after the reference date.", "error"); return; }
 
     let years = ref.getFullYear() - birth.getFullYear();
@@ -30,7 +42,9 @@ KE.registerTool("age", function(container){
       days += prevMonth.getDate();
     }
     if(months < 0){ months += 12; years--; }
-    const totalDays = Math.floor((ref - birth) / 86400000);
+    const birthUtc = Date.UTC(birth.getFullYear(), birth.getMonth(), birth.getDate());
+    const refUtc = Date.UTC(ref.getFullYear(), ref.getMonth(), ref.getDate());
+    const totalDays = Math.floor((refUtc - birthUtc) / 86400000);
 
     resultBox.innerHTML = `
       <div class="result-panel">

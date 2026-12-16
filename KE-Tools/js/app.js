@@ -28,6 +28,8 @@
     const tabs = document.querySelectorAll(".auth-tab");
     const loginForm = document.getElementById("login-form");
     const signupForm = document.getElementById("signup-form");
+    const loginFoot = document.getElementById("login-form-foot");
+    const signupFoot = document.getElementById("signup-form-foot");
 
     tabs.forEach(tab => {
       tab.addEventListener("click", () => {
@@ -36,6 +38,8 @@
         const mode = tab.dataset.tab;
         loginForm.classList.toggle("hidden", mode !== "login");
         signupForm.classList.toggle("hidden", mode !== "signup");
+        loginFoot.classList.toggle("hidden", mode !== "login");
+        signupFoot.classList.toggle("hidden", mode !== "signup");
       });
     });
     document.querySelectorAll("[data-switch]").forEach(link => {

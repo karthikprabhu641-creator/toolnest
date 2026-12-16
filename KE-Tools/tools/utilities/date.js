@@ -2,6 +2,22 @@
    KE Tools — Date Calculator
    ============================================ */
 KE.registerTool("date", function(container){
+  function toLocalDate(value){
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  }
+  function toDateInputValue(date){
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+  function daysBetween(start, end){
+    const startUtc = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+    const endUtc = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+    return Math.round(Math.abs(endUtc - startUtc) / 86400000);
+  }
+
   container.innerHTML = `
     <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
     <div class="tab-strip">
@@ -18,7 +34,7 @@ KE.registerTool("date", function(container){
     </div>
     <div id="date-addsub-panel" class="hidden">
       <div class="form-row">
-        <div class="form-group"><label>Start date</label><input type="date" id="as-start" value="${new Date().toISOString().slice(0,10)}" /></div>
+        <div class="form-group"><label>Start date</label><input type="date" id="as-start" value="${toDateInputValue(new Date())}" /></div>
         <div class="form-group"><label>Days</label><input type="number" id="as-days" value="30" /></div>
         <div class="form-group"><label>Operation</label>
           <select id="as-op"><option value="add">Add</option><option value="subtract">Subtract</option></select>
@@ -41,9 +57,8 @@ KE.registerTool("date", function(container){
   container.querySelector("#dd-calc").addEventListener("click", () => {
     const s = container.querySelector("#dd-start").value, e = container.querySelector("#dd-end").value;
     if(!s || !e){ KE.Utils.toast("Choose both dates.", "error"); return; }
-    const start = new Date(s), end = new Date(e);
-    const diffMs = Math.abs(end - start);
-    const totalDays = Math.round(diffMs / 86400000);
+    const start = toLocalDate(s), end = toLocalDate(e);
+    const totalDays = daysBetween(start, end);
     const years = Math.floor(totalDays/365.25);
     const months = Math.floor((totalDays % 365.25)/30.44);
     const days = Math.floor((totalDays % 365.25) % 30.44);
@@ -60,7 +75,7 @@ KE.registerTool("date", function(container){
     const d = Number(container.querySelector("#as-days").value);
     const op = container.querySelector("#as-op").value;
     if(!s || !KE.Utils.isValidNumber(d)){ KE.Utils.toast("Fill in a valid start date and number of days.", "error"); return; }
-    const start = new Date(s);
+    const start = toLocalDate(s);
     start.setDate(start.getDate() + (op === "add" ? d : -d));
     container.querySelector("#as-result").innerHTML = `
       <div class="result-panel">
