@@ -8,6 +8,9 @@
   const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
   const PIECE_VALUES = { p:100, n:320, b:330, r:500, q:900, k:20000 };
   const FILES = "abcdefgh";
+  const PAWN_FILE_DELTAS = [-1,1];
+  const KNIGHT_OFFSETS = [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
+  const RAY_DIRECTIONS = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 
   function parseSquare(value){
     if(typeof value !== "string" || !/^[a-h][1-8]$/.test(value)) return -1;
@@ -88,36 +91,44 @@
 
   function isSquareAttacked(state, target, byColor){
     const targetFile = target % 8, targetRank = Math.floor(target / 8);
-    for(let from = 0; from < 64; from += 1){
-      const piece = state.board[from];
-      if(!piece || colorOf(piece) !== byColor) continue;
-      const file = from % 8, rank = Math.floor(from / 8);
-      const df = targetFile - file, dr = targetRank - rank;
-      const type = piece.toLowerCase();
-      if(type === "p"){
-        const direction = byColor === "w" ? 1 : -1;
-        if(dr === direction && Math.abs(df) === 1) return true;
-      }else if(type === "n"){
-        if((Math.abs(df) === 1 && Math.abs(dr) === 2) ||
-          (Math.abs(df) === 2 && Math.abs(dr) === 1)) return true;
-      }else if(type === "k"){
-        if(Math.max(Math.abs(df), Math.abs(dr)) === 1) return true;
-      }else if(type === "b" || type === "r" || type === "q"){
-        const diagonal = Math.abs(df) === Math.abs(dr) && df !== 0;
-        const straight = (df === 0) !== (dr === 0);
-        if((type === "b" && !diagonal) || (type === "r" && !straight) ||
-          (type === "q" && !diagonal && !straight)) continue;
-        const stepFile = Math.sign(df), stepRank = Math.sign(dr);
-        let nextFile = file + stepFile, nextRank = rank + stepRank, clear = true;
-        while(nextFile !== targetFile || nextRank !== targetRank){
-          if(state.board[nextRank * 8 + nextFile]){
-            clear = false;
-            break;
+    const pawnRank = targetRank + (byColor === "w" ? -1 : 1);
+    if(pawnRank >= 0 && pawnRank < 8){
+      const pawn = byColor === "w" ? "P" : "p";
+      for(const fileDelta of PAWN_FILE_DELTAS){
+        const file = targetFile + fileDelta;
+        if(file >= 0 && file < 8 && state.board[pawnRank * 8 + file] === pawn) return true;
+      }
+    }
+
+    const knight = byColor === "w" ? "N" : "n";
+    for(const [df,dr] of KNIGHT_OFFSETS){
+      const file = targetFile + df, rank = targetRank + dr;
+      if(file >= 0 && file < 8 && rank >= 0 && rank < 8 && state.board[rank*8+file] === knight) return true;
+    }
+
+    const king = byColor === "w" ? "K" : "k";
+    for(let df = -1; df <= 1; df += 1){
+      for(let dr = -1; dr <= 1; dr += 1){
+        if(!df && !dr) continue;
+        const file = targetFile + df, rank = targetRank + dr;
+        if(file >= 0 && file < 8 && rank >= 0 && rank < 8 && state.board[rank*8+file] === king) return true;
+      }
+    }
+
+    for(const [df,dr] of RAY_DIRECTIONS){
+      let file = targetFile + df, rank = targetRank + dr;
+      while(file >= 0 && file < 8 && rank >= 0 && rank < 8){
+        const piece = state.board[rank*8+file];
+        if(piece){
+          const type = piece.toLowerCase();
+          if(colorOf(piece) === byColor &&
+            (type === "q" || (df && dr && type === "b") || ((!df || !dr) && type === "r"))){
+            return true;
           }
-          nextFile += stepFile;
-          nextRank += stepRank;
+          break;
         }
-        if(clear) return true;
+        file += df;
+        rank += dr;
       }
     }
     return false;

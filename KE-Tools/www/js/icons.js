@@ -57,13 +57,35 @@ KE.Icons = (function(){
   const emojiMap = {
     '🔒':'lock','🔍':'search','🌙':'moon','☀️':'sun','🖥️':'monitor','📘':'book','📗':'book','📅':'calendar','🗓️':'calendar','🧮':'calculator','📝':'note','🎯':'target','🔑':'key','🆔':'id','🔗':'link','⏱️':'clock','🎨':'palette','🗜️':'compressor','🔄':'rotate','📐':'crop','✂️':'scissors','🔁':'rotate','🖼️':'image','📎':'paperclip','📤':'upload','🗑️':'trash','↕️':'shuffle','🔃':'rotate','🖨️':'printer','⏲️':'timer','🍅':'tomato','🎂':'cake','⏳':'hourglass','ⓘ':'info','☰':'menu','★':'star','☆':'star','🛡️':'shield'
   };
+  const emojiPattern = /[🔒🔍🌙☀️🖥️📘📗📅🗓️🧮📝🎯🔑🆔🔗⏱️🎨🗜️🔄📐✂️🔁🖼️📎📤🗑️↕️🔃🖨️⏲️🍅🎂⏳ⓘ☰★☆🛡️]/u;
+  const emojiSplitPattern = /(🔒|🔍|🌙|☀️|🖥️|📘|📗|📅|🗓️|🧮|📝|🎯|🔑|🆔|🔗|⏱️|🎨|🗜️|🔄|📐|✂️|🔁|🖼️|📎|📤|🗑️|↕️|🔃|🖨️|⏲️|🍅|🎂|⏳|ⓘ|☰|★|☆|🛡️)/u;
   const extra = { compressor:'image', dashboard:'home', json:'code', base64:'code', regex:'code', hash:'code', 'html-entities':'code', 'json-csv':'shuffle', qr:'code', barcode:'code', password:'lock', stopwatch:'clock', timer:'timer', pomodoro:'tomato', units:'shuffle', age:'cake', date:'calendar', 'time-difference':'hourglass', converter:'rotate', resizer:'crop', cropper:'crop', rotate:'rotate', 'base64-image':'image', merge:'paperclip', split:'scissors', extract:'upload', 'delete-pages':'trash', reorder:'shuffle', 'rotate-pdf':'rotate', 'images-to-pdf':'printer', 'pdf-to-images':'image' };
   function svg(name, cls='') { const body = paths[name] || paths.code; return `<svg class="ke-icon ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`; }
   function forTool(id, fallback='code'){ return svg(extra[id] || fallback); }
   function replaceEmojiText(root=document.body){
-    const walker=document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    const nodes=[]; let n; while(n=walker.nextNode()){ if(Object.values(emojiMap).some(Boolean) && /[🔒🔍🌙☀️🖥️📘📗📅🗓️🧮📝🎯🔑🆔🔗⏱️🎨🗜️🔄📐✂️🔁🖼️📎📤🗑️↕️🔃🖨️⏲️🍅🎂⏳ⓘ☰★☆🛡️]/u.test(n.nodeValue)) nodes.push(n); }
-    nodes.forEach(node=>{ const frag=document.createDocumentFragment(); const parts=node.nodeValue.split(/(🔒|🔍|🌙|☀️|🖥️|📘|📗|📅|🗓️|🧮|📝|🎯|🔑|🆔|🔗|⏱️|🎨|🗜️|🔄|📐|✂️|🔁|🖼️|📎|📤|🗑️|↕️|🔃|🖨️|⏲️|🍅|🎂|⏳|ⓘ|☰|★|☆|🛡️)/u); parts.forEach(p=>{ if(emojiMap[p]){ const s=document.createElement('span'); s.innerHTML=svg(emojiMap[p]); s.className='ke-inline-icon'; frag.appendChild(s); } else if(p) frag.appendChild(document.createTextNode(p)); }); node.parentNode.replaceChild(frag,node); });
+    const nodes=[];
+    if(root.nodeType === Node.TEXT_NODE){
+      if(emojiPattern.test(root.nodeValue)) nodes.push(root);
+    }else{
+      const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      let node;
+      while((node=walker.nextNode())) if(emojiPattern.test(node.nodeValue)) nodes.push(node);
+    }
+    nodes.forEach(node=>{
+      if(!node.parentNode) return;
+      const fragment=document.createDocumentFragment();
+      node.nodeValue.split(emojiSplitPattern).forEach(part=>{
+        if(emojiMap[part]){
+          const icon=document.createElement("span");
+          icon.innerHTML=svg(emojiMap[part]);
+          icon.className="ke-inline-icon";
+          fragment.appendChild(icon);
+        }else if(part){
+          fragment.appendChild(document.createTextNode(part));
+        }
+      });
+      node.parentNode.replaceChild(fragment,node);
+    });
   }
   return {svg, forTool, replaceEmojiText};
 })();

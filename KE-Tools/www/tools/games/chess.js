@@ -63,6 +63,7 @@ window.KE = window.KE || {};
     const difficultySelect = container.querySelector("#chess-difficulty");
     const promotionSelect = container.querySelector("#chess-promotion");
     const undoButton = container.querySelector("#chess-undo");
+    const squareUi = Array(64);
     let mode = modeSelect.value;
     let state = Chess.createGame();
     let selected = null;
@@ -70,6 +71,8 @@ window.KE = window.KE || {};
     let botTimer = 0;
     let history = [state];
     let moveHistory = [];
+    let cachedGame = null;
+    let movesDirty = true;
 
     function pieceName(piece){
       return piece ? PIECES[piece].name : "empty square";
@@ -83,7 +86,8 @@ window.KE = window.KE || {};
     }
 
     function gameStatus(){
-      return Chess.getStatus(state);
+      if(!cachedGame) cachedGame = Chess.getStatus(state);
+      return cachedGame;
     }
 
     function statusText(game){
@@ -100,42 +104,39 @@ window.KE = window.KE || {};
 
     function renderBoard(game){
       const targets = selected == null ? [] : game.legalMoves.filter(move => move.from === selected);
-      board.replaceChildren();
+      const targetSquares = new Set(targets.map(move => move.to));
+      const captureTargets = new Set(targets
+        .filter(move => state.board[move.to] || move.enPassant)
+        .map(move => move.to));
       for(let rank = 7; rank >= 0; rank -= 1){
         for(let file = 0; file < 8; file += 1){
           const square = rank * 8 + file;
-          const name = `${FILES[file]}${rank+1}`;
+          const ui = squareUi[square];
           const piece = state.board[square];
-          const button = document.createElement("button");
-          button.type = "button";
-          button.className = `chess-square ${(file+rank)%2 ? "is-light" : "is-dark"}`;
-          button.dataset.square = String(square);
-          button.setAttribute("role","gridcell");
-          button.setAttribute("aria-label",`${name}, ${pieceName(piece)}${selected === square ? ", selected" : ""}`);
-          if(selected === square) button.classList.add("is-selected");
-          const targetMove = targets.find(move => move.to === square);
-          if(targetMove) button.classList.add(state.board[square] || targetMove.enPassant ? "is-capture-target" : "is-move-target");
-          if(piece){
-            const glyph = document.createElement("span");
-            glyph.className = `chess-piece ${piece === piece.toUpperCase() ? "is-white-piece" : "is-black-piece"}`;
-            glyph.setAttribute("aria-hidden","true");
-            glyph.textContent = PIECES[piece].symbol;
-            button.appendChild(glyph);
+          const className = `chess-square ${(file+rank)%2 ? "is-light" : "is-dark"}` +
+            `${selected === square ? " is-selected" : ""}` +
+            `${targetSquares.has(square)
+              ? captureTargets.has(square) ? " is-capture-target" : " is-move-target"
+              : ""}`;
+          if(ui.button.className !== className) ui.button.className = className;
+          if(ui.piece !== piece){
+            ui.piece = piece;
+            ui.glyph.textContent = piece ? PIECES[piece].symbol : "";
+            ui.glyph.hidden = !piece;
+            ui.glyph.className = `chess-piece ${piece
+              ? piece === piece.toUpperCase() ? "is-white-piece" : "is-black-piece"
+              : ""}`;
           }
-          if(file === 0 || rank === 0){
-            const coordinate = document.createElement("span");
-            coordinate.className = "chess-coordinate";
-            coordinate.textContent = file === 0 ? String(rank+1) : FILES[file];
-            coordinate.setAttribute("aria-hidden","true");
-            button.appendChild(coordinate);
-          }
-          button.disabled = game.over || thinking;
-          board.appendChild(button);
+          const label = `${ui.name}, ${pieceName(piece)}${selected === square ? ", selected" : ""}`;
+          if(ui.button.getAttribute("aria-label") !== label) ui.button.setAttribute("aria-label",label);
+          const disabled = game.over || thinking;
+          if(ui.button.disabled !== disabled) ui.button.disabled = disabled;
         }
       }
     }
 
     function renderMoves(){
+      if(!movesDirty) return;
       movesList.replaceChildren();
       for(let index = 0; index < moveHistory.length; index += 2){
         const item = document.createElement("li");
@@ -144,6 +145,7 @@ window.KE = window.KE || {};
         movesList.appendChild(item);
       }
       if(moveHistory.length) movesList.scrollTop = movesList.scrollHeight;
+      movesDirty = false;
     }
 
     function render(){
@@ -158,20 +160,15 @@ window.KE = window.KE || {};
     }
 
     function scheduleBotMove(){
-      if(mode !== "bot" || state.turn !== "b" || gameStatus().over) return;
+      const game = gameStatus();
+      if(mode !== "bot" || state.turn !== "b" || game.over) return;
       thinking = true;
       render();
       botTimer = setTimeout(() => {
         botTimer = 0;
-        const legalMoves = Chess.getLegalMoves(state);
-        if(!legalMoves.length) {
-          thinking = false;
-          render();
-          return;
-        }
         const move = difficultySelect.value === "smart"
           ? Chess.chooseBestMove(state,2)
-          : legalMoves[Math.floor(Math.random()*legalMoves.length)];
+          : gameStatus().legalMoves[Math.floor(Math.random()*gameStatus().legalMoves.length)];
         thinking = false;
         if(move) playMove(move);
         else render();
@@ -181,6 +178,8 @@ window.KE = window.KE || {};
     function playMove(move){
       moveHistory.push(getMoveNotation(move));
       state = Chess.applyMove(state,move);
+      cachedGame = null;
+      movesDirty = true;
       history.push(state);
       selected = null;
       render();
@@ -217,8 +216,10 @@ window.KE = window.KE || {};
       clearTimeout(botTimer);
       botTimer = 0;
       state = Chess.createGame();
+      cachedGame = null;
       history = [state];
       moveHistory = [];
+      movesDirty = true;
       selected = null;
       thinking = false;
       render();
@@ -235,9 +236,36 @@ window.KE = window.KE || {};
       history.splice(history.length-count,count);
       moveHistory.splice(moveHistory.length-count,count);
       state = history[history.length-1];
+      cachedGame = null;
+      movesDirty = true;
       selected = null;
       render();
     });
+    for(let rank = 7; rank >= 0; rank -= 1){
+      for(let file = 0; file < 8; file += 1){
+        const square = rank * 8 + file;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `chess-square ${(file+rank)%2 ? "is-light" : "is-dark"}`;
+        button.dataset.square = String(square);
+        button.setAttribute("role","gridcell");
+        const glyph = document.createElement("span");
+        glyph.className = "chess-piece";
+        glyph.setAttribute("aria-hidden","true");
+        glyph.hidden = true;
+        button.appendChild(glyph);
+        const name = `${FILES[file]}${rank+1}`;
+        if(file === 0 || rank === 0){
+          const coordinate = document.createElement("span");
+          coordinate.className = "chess-coordinate";
+          coordinate.textContent = file === 0 ? String(rank+1) : FILES[file];
+          coordinate.setAttribute("aria-hidden","true");
+          button.appendChild(coordinate);
+        }
+        squareUi[square] = {button,glyph,name,piece:undefined};
+        board.appendChild(button);
+      }
+    }
     render();
     container._cleanup = () => clearTimeout(botTimer);
   });

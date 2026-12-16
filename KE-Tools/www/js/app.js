@@ -120,6 +120,10 @@
     document.body.appendChild(progress);
 
     let revealObserver;
+    const revealSelector =
+      "#main-content .page-head, #main-content .dash-search, #main-content .section-title, " +
+      "#main-content .tool-card, #main-content .card, #main-content .empty-state, " +
+      "#main-content .result-panel";
     if("IntersectionObserver" in window){
       revealObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
@@ -131,39 +135,53 @@
       }, { threshold:.08, rootMargin:"0px 0px -4% 0px" });
     }
 
-    function setupReveal(){
-      const targets = document.querySelectorAll(
-        "#main-content .page-head, #main-content .dash-search, #main-content .section-title, " +
-        "#main-content .tool-card, #main-content .card, #main-content .empty-state, " +
-        "#main-content .result-panel"
-      );
-      targets.forEach(target => {
-        if(target.classList.contains("paper-reveal")) return;
-        target.classList.add("paper-reveal");
-        if(revealObserver) revealObserver.observe(target);
-        else target.classList.add("paper-visible");
-      });
+    function observeRevealTarget(target){
+      if(target.classList.contains("paper-reveal")) return;
+      target.classList.add("paper-reveal");
+      if(revealObserver) revealObserver.observe(target);
+      else target.classList.add("paper-visible");
     }
 
+    function observeRevealTree(root){
+      if(root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return;
+      if(root.nodeType === Node.ELEMENT_NODE && root.matches(revealSelector)) observeRevealTarget(root);
+      root.querySelectorAll(revealSelector).forEach(observeRevealTarget);
+    }
+
+    function setupReveal(){
+      observeRevealTree(document.getElementById("main-content"));
+    }
+
+    function observeAddedReveals(records){
+      records.forEach(record => record.addedNodes.forEach(observeRevealTree));
+    }
+
+    let progressFrame = 0;
     function updateProgress(){
-      const scrollTop = window.scrollY || document.documentElement.scrollTop;
-      const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
-      progress.style.transform = `scaleX(${scrollHeight > 0 ? Math.min(1, scrollTop / scrollHeight) : 0})`;
+      if(progressFrame) return;
+      progressFrame = requestAnimationFrame(() => {
+        progressFrame = 0;
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+        progress.style.transform = `scaleX(${scrollHeight > 0 ? Math.min(1, scrollTop / scrollHeight) : 0})`;
+      });
     }
 
     setupReveal();
     updateProgress();
     window.addEventListener("scroll", updateProgress, { passive:true });
     window.addEventListener("resize", updateProgress);
-    new MutationObserver(() => setupReveal()).observe(
+    new MutationObserver(observeAddedReveals).observe(
       document.getElementById("main-content"),
       { childList:true, subtree:true }
     );
   }
 
   function initClickMotion(){
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const coarsePointer = window.matchMedia("(pointer: coarse)");
     document.addEventListener("pointerdown", (event) => {
-      if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if(reduceMotion.matches || coarsePointer.matches || !(event.target instanceof Element)) return;
       const target = event.target.closest(
         "button,.btn,.nav-item,.nav-group-toggle,.bn-item,.tool-card,.fav-star,.pm-item,.search-result-item,.tab-btn"
       );
@@ -174,7 +192,7 @@
       ripple.className = "paper-ripple";
       ripple.style.left = `${event.clientX - rect.left - 9}px`;
       ripple.style.top = `${event.clientY - rect.top - 9}px`;
-      if(getComputedStyle(target).position === "static") target.style.position = "relative";
+      target.classList.add("paper-ripple-host");
       target.appendChild(ripple);
       ripple.addEventListener("animationend", () => ripple.remove());
     });
@@ -240,8 +258,13 @@
     if(profileMenuEl){ profileMenuEl.remove(); profileMenuEl = null; }
   }
 
-  const iconObserver = new MutationObserver(() => {
-    if(window.KE && KE.Icons) KE.Icons.replaceEmojiText(document.body);
+  const iconObserver = new MutationObserver(records => {
+    if(!window.KE || !KE.Icons) return;
+    records.forEach(record => record.addedNodes.forEach(node => {
+      if(node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.TEXT_NODE){
+        KE.Icons.replaceEmojiText(node);
+      }
+    }));
   });
   iconObserver.observe(document.body, {childList:true, subtree:true});
 })();
