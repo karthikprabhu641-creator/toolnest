@@ -5,7 +5,7 @@
    CDN (pdf-lib, PDF.js, QR/Barcode) still require
    an internet connection the first time they load.
    ============================================ */
-const CACHE_NAME = "ke-tools-v23";
+const CACHE_NAME = "ke-tools-v24";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -28,6 +28,7 @@ const CORE_ASSETS = [
   "./tools/utilities/extended.js",
   "./tools/utilities/dice.js",
   "./tools/utilities/dice.css",
+  "./tools/extra-tools.js",
   "./js/app.js",
   "./assets/toolnest-logo.png"
 ];

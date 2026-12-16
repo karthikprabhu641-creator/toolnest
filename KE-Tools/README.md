@@ -74,6 +74,7 @@ KE-Tools/
 ├── css/                main, auth, dashboard, tools, components, responsive
 ├── js/                 app shell, router, storage, search, theme, favorites, recent, auth, utils
 └── tools/
+    ├── extra-tools.js  62 added tools across all categories
     ├── student/        7 tools
     ├── developer/      11 tools
     ├── image/          6 tools
@@ -83,10 +84,10 @@ KE-Tools/
 
 ## Notes
 
-- Theme (dark/light/system), favorites and recently-used tools are all
+- Light theme, favorites and recently-used tools are all
   saved to `localStorage` and persist between visits.
 - The interface uses a warm papermorphism/papercut visual system with
-  hard-edged paper shadows, cutout accents and textured light/dark themes.
+  hard-edged paper shadows, cutout accents and textured light surfaces.
 - Global search: press **Ctrl+K** (or tap the search bar / bottom-nav search
   icon on mobile).
 - All image/PDF processing happens locally in-memory using Canvas /

@@ -313,7 +313,7 @@ KE.Router = (function(){
       "tic-tac-toe":"Play a local two-player Tic Tac Toe game.",
       "coin-toss":"Flip a virtual coin and track heads and tails.",
     };
-    return map[id] || "";
+    return map[id] || "Use this tool locally in your browser.";
   }
 
   function renderAbout(container){
