@@ -18,6 +18,9 @@ ToolNest is a static site — no build step, no backend.
    # then open http://localhost:8080
    ```
 3. Open the site and use the tools directly. No login or account is required.
+   On supported browsers, ToolNest offers an install card on entry; choose
+   **Install app** to use the browser's PWA installation prompt, or select
+   **Don't show me again** when dismissing the card.
 
 ## Deploying to Vercel
 

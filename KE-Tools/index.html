@@ -49,6 +49,21 @@
     </nav>
   </div>
 
+  <div id="install-prompt" class="install-overlay hidden" aria-hidden="true">
+    <section class="install-card" role="dialog" aria-modal="true" aria-labelledby="install-title" aria-describedby="install-description">
+      <img class="install-logo" src="assets/toolnest-logo-192.png" alt="" />
+      <h2 id="install-title">Install ToolNest</h2>
+      <p id="install-description">Add ToolNest to your device for quick access to your favorite tools.</p>
+      <p class="install-help" id="install-help">Install it as an app for a focused, full-screen experience.</p>
+      <p class="install-status" id="install-status" aria-live="polite"></p>
+      <label class="install-never"><input id="install-never" type="checkbox" /> Don’t show me again</label>
+      <div class="install-actions">
+        <button type="button" class="btn btn-accent" id="install-button">Install app</button>
+        <button type="button" class="btn btn-secondary" id="install-cancel">Cancel</button>
+      </div>
+    </section>
+  </div>
+
   <!-- ============ CORE SCRIPTS ============ -->
   <script src="js/utils.js"></script>
   <script src="js/icons.js"></script>
@@ -121,8 +136,15 @@
 
   <script>
     if ('serviceWorker' in navigator) {
+      if (navigator.serviceWorker.controller) {
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          window.location.reload();
+        }, { once: true });
+      }
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('service-worker.js').catch(() => { });
+        navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' })
+          .then(registration => registration.update())
+          .catch(error => console.error('Service worker update failed:', error));
       });
     }
   </script>

@@ -512,3 +512,87 @@ body.paper-clicking .paper-scroll-progress{
   }
   .paper-ripple{ display:none; }
 }
+
+.install-prompt-open{ overflow:hidden; }
+.install-overlay{
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  display:grid;
+  place-items:center;
+  padding:20px;
+  background:rgba(41,40,31,.58);
+}
+.install-card{
+  position:relative;
+  width:min(440px,100%);
+  padding:32px 28px 26px;
+  text-align:center;
+  color:var(--text-1);
+  background:var(--paper);
+  border:3px solid var(--border);
+  border-radius:12px 18px 10px 16px;
+  box-shadow:10px 12px 0 var(--border-soft);
+}
+.install-card::before{
+  content:"";
+  position:absolute;
+  top:-10px;
+  left:50%;
+  width:82px;
+  height:18px;
+  background:var(--gold);
+  border:1px solid var(--border);
+  opacity:.86;
+  transform:translateX(-50%) rotate(-2deg);
+}
+.install-logo{
+  width:64px;
+  height:64px;
+  object-fit:contain;
+  margin-bottom:8px;
+}
+.install-card h2{
+  margin:4px 0 10px;
+  color:var(--text-1);
+}
+.install-card p{
+  margin:8px 0;
+  color:var(--text-2);
+}
+.install-card .install-help{
+  padding:10px 12px;
+  background:var(--paper-deep);
+  border:1px dashed var(--border);
+  border-radius:7px;
+  font-size:13px;
+}
+.install-card .install-status{
+  min-height:0;
+  color:var(--blue);
+  font-size:13px;
+}
+.install-never{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  margin:18px 0;
+  color:var(--text-2);
+  font-size:14px;
+  cursor:pointer;
+}
+.install-never input{ width:18px;height:18px;accent-color:var(--blue); }
+.install-actions{
+  display:flex;
+  justify-content:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.install-actions .btn{ min-width:125px; }
+
+@media (max-width:480px){
+  .install-card{ padding:28px 20px 22px; }
+  .install-actions{ flex-direction:column; }
+  .install-actions .btn{ width:100%; }
+}

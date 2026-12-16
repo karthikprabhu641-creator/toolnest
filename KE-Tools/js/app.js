@@ -1,11 +1,118 @@
 /* ToolNest app bootstrap */
 (function(){
+  const INSTALL_DISMISSED_KEY = "pwa-install-dismissed";
+  const INSTALL_COMPLETED_KEY = "pwa-install-completed";
+  let deferredInstallPrompt = null;
+
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    updateInstallPrompt();
+  });
+
+  window.addEventListener("appinstalled", () => {
+    KE.Storage.set(INSTALL_COMPLETED_KEY, true);
+    closeInstallPrompt();
+  });
+
   document.addEventListener("DOMContentLoaded", () => {
     KE.Theme.init();
+    initInstallPrompt();
     showApp();
     initScrollMotion();
     initClickMotion();
   });
+
+  function initInstallPrompt(){
+    const overlay = document.getElementById("install-prompt");
+    const button = document.getElementById("install-button");
+    const cancel = document.getElementById("install-cancel");
+    const neverShow = document.getElementById("install-never");
+    if(!overlay || !button || !cancel || !neverShow) return;
+
+    const isStandalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+      navigator.standalone === true;
+    if(isStandalone || KE.Storage.get(INSTALL_COMPLETED_KEY, false) || KE.Storage.get(INSTALL_DISMISSED_KEY, false)) return;
+
+    overlay.classList.remove("hidden");
+    overlay.setAttribute("aria-hidden", "false");
+    document.body.classList.add("install-prompt-open");
+    const appShell = document.getElementById("app-shell");
+    if(appShell) appShell.inert = true;
+    updateInstallPrompt();
+    button.focus();
+
+    button.addEventListener("click", async () => {
+      const help = document.getElementById("install-help");
+      const status = document.getElementById("install-status");
+      if(neverShow.checked && !KE.Storage.set(INSTALL_DISMISSED_KEY, true)){
+        KE.Utils.toast("Could not save this preference. The install card may appear again.", "error");
+      }
+
+      if(!deferredInstallPrompt){
+        const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        help.textContent = isAppleMobile
+          ? "In Safari, tap Share, then choose Add to Home Screen."
+          : "Use your browser menu and choose Install app or Add to Home Screen to install ToolNest.";
+        status.textContent = "This browser has not offered a one-tap install prompt.";
+        return;
+      }
+
+      const installEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      updateInstallPrompt();
+      status.textContent = "Opening the browser's install prompt…";
+      try{
+        await installEvent.prompt();
+        const choice = await installEvent.userChoice;
+        if(choice.outcome === "accepted"){
+          const saved = KE.Storage.set(INSTALL_COMPLETED_KEY, true);
+          closeInstallPrompt();
+          if(!saved) KE.Utils.toast("Could not save the installed state.", "error");
+        }else{
+          status.textContent = "Installation was cancelled. You can try again from your browser menu.";
+        }
+      }catch(error){
+        console.error("Could not open the PWA install prompt.", error);
+        status.textContent = "Could not open the install prompt. Use your browser menu to install ToolNest.";
+      }
+    });
+
+    cancel.addEventListener("click", closeInstallPrompt);
+    overlay.addEventListener("click", event => {
+      if(event.target === overlay) closeInstallPrompt();
+    });
+    document.addEventListener("keydown", event => {
+      if(event.key === "Escape" && !overlay.classList.contains("hidden")) closeInstallPrompt();
+    });
+  }
+
+  function updateInstallPrompt(){
+    const button = document.getElementById("install-button");
+    const help = document.getElementById("install-help");
+    if(!button || !help) return;
+    if(deferredInstallPrompt){
+      button.textContent = "Install app";
+      help.textContent = "Your browser can install ToolNest directly on this device.";
+    }else{
+      button.textContent = "Install steps";
+    }
+  }
+
+  function closeInstallPrompt(){
+    const overlay = document.getElementById("install-prompt");
+    if(!overlay || overlay.classList.contains("hidden")) return;
+    const neverShow = document.getElementById("install-never");
+    if(neverShow && neverShow.checked && !KE.Storage.set(INSTALL_DISMISSED_KEY, true)){
+      KE.Utils.toast("Could not save this preference. The install card may appear again.", "error");
+    }
+    overlay.classList.add("hidden");
+    overlay.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("install-prompt-open");
+    const appShell = document.getElementById("app-shell");
+    if(appShell) appShell.inert = false;
+  }
 
   function initScrollMotion(){
     const progress = document.createElement("div");
