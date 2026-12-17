@@ -183,6 +183,10 @@ KE.Router = (function(){
       wrap.appendChild(grid);
     });
 
+    wrap.appendChild(KE.Utils.el("footer", { class:"dashboard-footer" }, [
+      "ToolNest by ",
+      KE.Utils.el("span", { class:"dashboard-footer-credit" }, "K4RTH!K"),
+    ]));
     container.appendChild(wrap);
   }
 
@@ -339,6 +343,7 @@ KE.Router = (function(){
       marks:"Work out total marks, percentage and pass/fail status from internal and external scores.",
       "target-sgpa":"Find the SGPA you need this semester to hit your target CGPA.",
       "attendance-planner":"Plan how many classes you need to attend to reach a target attendance percentage.",
+      "resume-builder":"Build a student resume with education, experience and projects, then print it or save it as a PDF.",
       json:"Format, minify and validate JSON — entirely in your browser.",
       base64:"Encode or decode Base64 text.",
       jwt:"Decode a JWT's header and payload. This does not verify the signature.",

@@ -155,7 +155,7 @@ KE-Tools/
     ├── audio/          16 browser-local audio tools
     ├── video/          17 browser-local video tools
     ├── extra-tools.js  62 added tools across all categories
-    ├── student/        7 tools
+    ├── student/        8 tools, including a live resume builder with print-to-PDF export
     ├── developer/      11 tools
     ├── image/          6 tools
     ├── pdf/            PDF editing, writing, scanning, OCR and conversion tools

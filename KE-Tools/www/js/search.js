@@ -13,6 +13,7 @@ KE.Registry = [
   { id:"marks", name:"Marks Calculator", cat:"student", catLabel:"Student", icon:"note", kw:"marks internal external total pass fail" },
   { id:"target-sgpa", name:"Target SGPA Calculator", cat:"student", catLabel:"Student", icon:"target", kw:"target sgpa cgpa required" },
   { id:"attendance-planner", name:"Attendance Planner", cat:"student", catLabel:"Student", icon:"calendar", kw:"attendance planner miss classes required" },
+  { id:"resume-builder", name:"Resume Builder", cat:"student", catLabel:"Student", icon:"note", kw:"resume cv curriculum vitae job profile education experience projects" },
 
   // ---------- Audio ----------
   { id:"audio-trim", name:"Audio Trimmer", cat:"audio", catLabel:"Audio", icon:"scissors", kw:"audio trim cut crop clip start end" },
