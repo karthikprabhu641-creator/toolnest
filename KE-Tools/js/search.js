@@ -108,6 +108,23 @@ KE.Registry = [
   { id:"flashcards", name:"Flashcard Maker", cat:"student", catLabel:"Student", icon:"book", kw:"flashcards study learn question answer" },
   { id:"grade-planner", name:"Target Grade Planner", cat:"student", catLabel:"Student", icon:"target", kw:"grade target marks needed score" },
   { id:"study-break-planner", name:"Study Break Planner", cat:"student", catLabel:"Student", icon:"clock", kw:"study break focus schedule" },
+  // ---------- Audio ----------
+  { id:"audio-trim", name:"Audio Trimmer", cat:"audio", catLabel:"Audio", icon:"scissors", kw:"audio trim cut crop clip start end" },
+  { id:"audio-merge", name:"Audio Merger", cat:"audio", catLabel:"Audio", icon:"paperclip", kw:"audio merge combine join files" },
+  { id:"audio-split", name:"Audio Splitter", cat:"audio", catLabel:"Audio", icon:"scissors", kw:"audio split divide parts time" },
+  { id:"audio-reverse", name:"Reverse Audio", cat:"audio", catLabel:"Audio", icon:"shuffle", kw:"audio reverse backward" },
+  { id:"ringtone-maker", name:"Ringtone Maker", cat:"audio", catLabel:"Audio", icon:"volume", kw:"ringtone maker trim mobile phone" },
+  { id:"audio-volume", name:"Audio Volume Changer", cat:"audio", catLabel:"Audio", icon:"volume", kw:"audio volume boost lower gain" },
+  { id:"audio-fade", name:"Audio Fade In / Out", cat:"audio", catLabel:"Audio", icon:"volume", kw:"audio fade in fade out" },
+  { id:"audio-speed", name:"Audio Speed Changer", cat:"audio", catLabel:"Audio", icon:"clock", kw:"audio speed faster slower playback rate" },
+  { id:"audio-pitch", name:"Audio Pitch Changer", cat:"audio", catLabel:"Audio", icon:"volume", kw:"audio pitch raise lower semitone" },
+  { id:"audio-noise-removal", name:"Audio Noise Removal", cat:"audio", catLabel:"Audio", icon:"volume", kw:"audio noise reduction background gate" },
+  { id:"audio-silence-removal", name:"Remove Audio Silence", cat:"audio", catLabel:"Audio", icon:"scissors", kw:"audio silence remover pause quiet" },
+  { id:"audio-converter", name:"Audio Converter", cat:"audio", catLabel:"Audio", icon:"rotate", kw:"audio convert wav opus format sample rate" },
+  { id:"audio-compressor", name:"Audio Compressor", cat:"audio", catLabel:"Audio", icon:"compressor", kw:"audio compress reduce file size opus bitrate" },
+  { id:"voice-recorder", name:"Voice Recorder", cat:"audio", catLabel:"Audio", icon:"volume", kw:"voice audio microphone recorder record" },
+  { id:"speech-to-text", name:"Speech to Text", cat:"audio", catLabel:"Audio", icon:"note", kw:"speech to text transcribe dictation voice" },
+  { id:"vocal-separator", name:"Vocal Separator", cat:"audio", catLabel:"Audio", icon:"volume", kw:"vocal separator isolate vocals instrumental karaoke center side" },
   { id:"tip-calculator", name:"Tip Calculator", cat:"calculators", catLabel:"Calculators", icon:"calculator", kw:"tip gratuity bill split" },
   { id:"sales-tax", name:"Sales Tax Calculator", cat:"calculators", catLabel:"Calculators", icon:"calculator", kw:"sales tax VAT price" },
   { id:"percentage-change", name:"Percentage Change Calculator", cat:"calculators", catLabel:"Calculators", icon:"percent", kw:"percentage increase decrease change" },
@@ -147,6 +164,7 @@ KE.Registry = [
 ];
 
 KE.CATEGORY_ORDER = [
+  { id:"audio", label:"Audio" },
   { id:"student", label:"Student" },
   { id:"developer", label:"Developer" },
   { id:"image", label:"Image" },

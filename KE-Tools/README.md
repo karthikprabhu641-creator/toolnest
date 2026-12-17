@@ -94,6 +94,12 @@ fetch these scripts. If you want a fully offline build, download the four
 libraries above and replace the `<script src="https://cdnjs...">` tags in
 `index.html` with local paths into the `libraries/` folder.
 
+Audio tools use native browser audio APIs and process uploaded files locally.
+The browser must support the uploaded format to decode it. Opus export depends
+on the browser's MediaRecorder codecs, speech recognition availability varies
+by browser, and vocal separation uses a basic stereo center/side technique
+rather than AI stem separation.
+
 Every other tool (all Student and Developer tools, image editing, and the
 rest of Utilities) uses only native browser APIs (Canvas, Web Crypto,
 FileReader) and needs no library at all.
@@ -116,6 +122,7 @@ KE-Tools/
 ├── css/                main, auth, dashboard, tools, components, responsive
 ├── js/                 app shell, router, storage, search, theme, favorites, recent, auth, utils
 └── tools/
+    ├── audio/          16 browser-local audio tools
     ├── extra-tools.js  62 added tools across all categories
     ├── student/        7 tools
     ├── developer/      11 tools
