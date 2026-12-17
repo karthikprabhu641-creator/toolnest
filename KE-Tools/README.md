@@ -134,7 +134,7 @@ FileReader) and needs no library at all.
 ## Logo
 
 ToolNest uses the PWA artwork for browser/app icons and
-`assets/toolnest-inside-logo.png` for the visible brand mark.
+`assets/toolnest-inside-logo.png` for the visible brand mark and install card.
 
 ## Project structure
 
