@@ -99,6 +99,9 @@ the internet to download and vendor them locally). This means:
 | **qrcodejs** | QR Generator | cdnjs.cloudflare.com/ajax/libs/qrcodejs |
 | **JsBarcode** | Barcode Generator | cdnjs.cloudflare.com/ajax/libs/JsBarcode |
 
+The Outfit and Sora interface fonts are bundled in `assets/fonts/` and load
+locally; their SIL Open Font Licenses are included beside the font files.
+
 All processing still happens **entirely in your browser** — your files are
 never uploaded anywhere — but the first page load needs internet access to
 fetch these scripts and (for OCR) the selected language data. If you want a
