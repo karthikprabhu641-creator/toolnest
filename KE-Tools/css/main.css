@@ -65,8 +65,31 @@ ul,ol{ padding:0; list-style:none; }
 a{ color:inherit; text-decoration:none; }
 button{ font-family:inherit; }
 input,select,textarea{ font-family:inherit; }
-img{ max-width:100%; display:block; }
+img{ max-width:100%; display:block; -webkit-user-drag:none; user-select:none; }
 ::selection{ background:var(--blue-soft); color:var(--text-1); }
+
+/* Discourage casual copying while keeping tool inputs and output text usable. */
+main#main-content,
+main#main-content *{
+  -webkit-user-select:none;
+  user-select:none;
+}
+main#main-content input,
+main#main-content textarea,
+main#main-content select,
+main#main-content [contenteditable]:not([contenteditable="false"]),
+main#main-content [contenteditable]:not([contenteditable="false"]) *,
+main#main-content .code-output,
+main#main-content .code-output *,
+main#main-content pre,
+main#main-content pre *,
+main#main-content code,
+main#main-content code *,
+main#main-content [data-allow-select],
+main#main-content [data-allow-select] *{
+  -webkit-user-select:text;
+  user-select:text;
+}
 
 :focus-visible{
   outline:2px solid var(--cyan);

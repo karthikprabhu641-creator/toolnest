@@ -25,6 +25,15 @@ reminders use Vercel Functions, Upstash QStash, and Web Push.
    The mobile reminder backend is available only after its environment
    variables are configured in Vercel.
 
+## Content protection
+
+ToolNest discourages casual copying by disabling image context menus and
+dragging, and preventing text selection in the main page. Form fields,
+editable documents and code outputs remain selectable for tool use. These
+browser-side measures cannot prevent saving assets through developer tools,
+network requests, screenshots or other means; real access control requires
+server-side restrictions.
+
 ## Deploying to Vercel
 
 ToolNest is a static site with no build step. Set the Vercel project Root

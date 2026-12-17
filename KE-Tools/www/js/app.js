@@ -19,6 +19,7 @@
     KE.Theme.init();
     initInstallPrompt();
     showApp();
+    initContentProtection();
     initScrollMotion();
     initClickMotion();
   });
@@ -112,6 +113,15 @@
     document.body.classList.remove("install-prompt-open");
     const appShell = document.getElementById("app-shell");
     if(appShell) appShell.inert = false;
+  }
+
+  function initContentProtection(){
+    document.addEventListener("contextmenu", event => {
+      if(event.target instanceof Element && event.target.closest("img")) event.preventDefault();
+    });
+    document.addEventListener("dragstart", event => {
+      if(event.target instanceof Element && event.target.closest("img")) event.preventDefault();
+    });
   }
 
   function initScrollMotion(){
