@@ -31,6 +31,24 @@ KE.Registry = [
   { id:"voice-recorder", name:"Voice Recorder", cat:"audio", catLabel:"Audio", icon:"volume", kw:"voice audio microphone recorder record" },
   { id:"speech-to-text", name:"Speech to Text", cat:"audio", catLabel:"Audio", icon:"note", kw:"speech to text transcribe dictation voice" },
   { id:"vocal-separator", name:"Vocal Separator", cat:"audio", catLabel:"Audio", icon:"volume", kw:"vocal separator isolate vocals instrumental karaoke center side" },
+  // ---------- Video ----------
+  { id:"video-trim", name:"Video Trimmer", cat:"video", catLabel:"Video", icon:"scissors", kw:"video trim cut clip start end" },
+  { id:"video-merge", name:"Video Merger", cat:"video", catLabel:"Video", icon:"paperclip", kw:"video merge combine join clips" },
+  { id:"video-crop", name:"Video Cropper", cat:"video", catLabel:"Video", icon:"crop", kw:"video crop frame aspect area" },
+  { id:"video-rotate", name:"Video Rotator", cat:"video", catLabel:"Video", icon:"rotate", kw:"video rotate turn orientation" },
+  { id:"video-speed", name:"Video Speed Changer", cat:"video", catLabel:"Video", icon:"clock", kw:"video speed fast slow playback" },
+  { id:"video-subtitles", name:"Add Subtitles", cat:"video", catLabel:"Video", icon:"note", kw:"video subtitles srt captions burn in" },
+  { id:"video-music", name:"Add Music to Video", cat:"video", catLabel:"Video", icon:"volume", kw:"video add music audio soundtrack" },
+  { id:"video-text", name:"Add Text to Video", cat:"video", catLabel:"Video", icon:"note", kw:"video text title overlay caption" },
+  { id:"video-logo", name:"Add Logo to Video", cat:"video", catLabel:"Video", icon:"image", kw:"video logo image watermark overlay" },
+  { id:"video-compressor", name:"Video Compressor", cat:"video", catLabel:"Video", icon:"compressor", kw:"video compress reduce file size bitrate" },
+  { id:"video-converter", name:"Video Converter", cat:"video", catLabel:"Video", icon:"rotate", kw:"video convert webm mp4 format" },
+  { id:"video-to-gif", name:"Video to GIF", cat:"video", catLabel:"Video", icon:"image", kw:"video gif animated convert" },
+  { id:"video-shorts-resize", name:"Reels / Shorts Resizer", cat:"video", catLabel:"Video", icon:"crop", kw:"video resize vertical 9:16 reels shorts tiktok" },
+  { id:"screen-recorder", name:"Screen Recorder", cat:"video", catLabel:"Video", icon:"monitor", kw:"screen recorder capture desktop window" },
+  { id:"video-extract-audio", name:"Extract Audio from Video", cat:"video", catLabel:"Video", icon:"volume", kw:"extract audio from video sound" },
+  { id:"video-mute", name:"Mute Video", cat:"video", catLabel:"Video", icon:"volume", kw:"video mute remove audio sound" },
+  { id:"video-frame-grabber", name:"Video Frame Grabber", cat:"video", catLabel:"Video", icon:"image", kw:"video frame grabber screenshot capture still" },
 
   // ---------- Developer ----------
   { id:"json", name:"JSON Formatter", cat:"developer", catLabel:"Developer", icon:"{ }", kw:"json format minify validate" },
@@ -102,6 +120,7 @@ KE.Registry = [
 
 KE.CATEGORY_ORDER = [
   { id:"audio", label:"Audio" },
+  { id:"video", label:"Video" },
   { id:"student", label:"Student" },
   { id:"developer", label:"Developer" },
   { id:"image", label:"Image" },
