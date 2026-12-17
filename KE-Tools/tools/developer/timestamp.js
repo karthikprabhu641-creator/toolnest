@@ -4,7 +4,7 @@
 KE.registerTool("timestamp", function(container){
   const now = Math.floor(Date.now()/1000);
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="card" style="background:var(--bg-2);padding:16px;margin-bottom:20px;">
       <div class="result-row"><span class="rlabel">Current Unix timestamp</span><span class="rval" id="ts-now">${now}</span></div>
     </div>

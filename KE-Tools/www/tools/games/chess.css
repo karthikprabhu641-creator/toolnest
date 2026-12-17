@@ -4,7 +4,7 @@
 .chess-status{
   min-height:40px; display:flex; align-items:center; padding:9px 12px;
   border:1px solid var(--border); border-radius:var(--radius-sm);
-  background:var(--bg-2); color:var(--text-2); font-size:13px; font-weight:700;
+  background:var(--bg-2); color:var(--text-2); font-size:13px; font-weight:600;
 }
 .chess-status.is-check{ color:#8b4513; border-color:#d6a64f; background:#fff4d8; }
 .chess-status.is-finished{ color:var(--blue); }
@@ -18,7 +18,7 @@
 .chess-square{
   position:relative; display:grid; place-items:center; min-width:0; min-height:0;
   aspect-ratio:1; padding:0; border:0; border-radius:0; cursor:pointer;
-  font-family:"Segoe UI Symbol","Noto Sans Symbols 2",serif;
+  font-family:var(--font-body),"Segoe UI Symbol","Noto Sans Symbols 2",sans-serif;
   font-size:clamp(24px,6.1vw,48px); line-height:1;
   transition:filter .12s ease, box-shadow .12s ease;
 }
@@ -38,7 +38,7 @@
 .chess-piece.is-black-piece{ color:#29251f; text-shadow:0 1px 1px #fff8; }
 .chess-coordinate{
   position:absolute; z-index:2; left:3px; top:2px; color:#4f392b;
-  font:700 9px/1 system-ui,sans-serif; opacity:.8;
+  font:600 9px/1 var(--font-body); opacity:.8;
 }
 .chess-side-panel{
   min-width:0; padding:14px; border:1px solid var(--border);
@@ -47,10 +47,10 @@
 .chess-side-panel .form-group{ margin:0 0 12px; }
 .chess-actions{ display:grid; gap:8px; }
 .chess-actions .btn{ width:100%; }
-.chess-side-panel h3{ margin:18px 0 8px; font-size:14px; font-weight:800; }
+.chess-side-panel h3{ margin:18px 0 8px; font-size:14px; font-weight:600; }
 .chess-move-list{
   max-height:240px; overflow:auto; margin:0; padding:0 0 0 26px;
-  color:var(--text-2); font:12px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace;
+  color:var(--text-2); font:12px/1.8 var(--font-mono);
 }
 .chess-move-list li{ padding:1px 4px; white-space:pre-wrap; }
 @media (max-width:640px){

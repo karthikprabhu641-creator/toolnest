@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("color", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="color-swatch" id="color-preview"></div>
     <div class="form-row">
       <div class="form-group"><label>HEX</label><input type="text" id="c-hex" placeholder="#3d7fff" value="#3d7fff" /></div>

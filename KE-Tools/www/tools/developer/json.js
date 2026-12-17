@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("json", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="form-group">
       <label>JSON input</label>
       <textarea id="json-input" placeholder="Enter or paste JSON..." style="min-height:220px;"></textarea>

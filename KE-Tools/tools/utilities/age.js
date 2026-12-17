@@ -15,7 +15,7 @@ KE.registerTool("age", function(container){
   const today = toDateInputValue(new Date());
 
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="form-row">
       <div class="form-group"><label>Date of birth</label><input type="date" id="age-dob" max="${today}" /></div>
       <div class="form-group"><label>As of date</label><input type="date" id="age-asof" value="${today}" /></div>

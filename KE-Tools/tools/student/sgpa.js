@@ -10,7 +10,7 @@ KE.registerTool("sgpa", function(container){
   }
 
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="table-wrap">
       <table class="data-table" id="sgpa-table">
         <thead><tr><th>Subject</th><th style="width:110px;">Credits</th><th style="width:140px;">Grade</th><th style="width:110px;">Custom pts</th><th></th></tr></thead>

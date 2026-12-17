@@ -4,7 +4,7 @@
    ============================================ */
 KE.registerTool("reorder", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="dropzone" id="ro-dropzone">
       <div class="dz-ico">↕️</div><div class="dz-title">Drop a PDF here</div><div class="dz-sub">or Browse</div>
       <input type="file" id="ro-file-input" accept="application/pdf" />

@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("target-sgpa", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="form-row">
       <div class="form-group"><label>Current CGPA</label><input type="number" id="ts-current" min="0" max="10" step="0.01" placeholder="e.g. 8.10" /></div>
       <div class="form-group"><label>Credits completed so far</label><input type="number" id="ts-credits-done" min="0" step="1" placeholder="e.g. 88" /></div>

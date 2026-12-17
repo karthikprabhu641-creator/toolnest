@@ -10,7 +10,7 @@ KE.registerTool("qr", function (container) {
   ];
 
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Generated locally in your browser</div>
+    
     <div class="form-row">
       <div class="form-group"><label>Type</label>
         <select id="qr-type">${TYPES.map(t => `<option value="${t.id}">${t.label}</option>`).join("")}</select>

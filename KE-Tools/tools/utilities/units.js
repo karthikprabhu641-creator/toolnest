@@ -14,7 +14,7 @@ KE.registerTool("units", function(container){
   };
 
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="form-row">
       <div class="form-group"><label>Category</label>
         <select id="un-cat">${Object.keys(CATEGORIES).map(k => `<option value="${k}">${CATEGORIES[k].label}</option>`).join("")}</select>

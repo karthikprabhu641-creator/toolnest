@@ -290,13 +290,13 @@ window.KE = window.KE || {};
 
   KE.registerTool("quick-notes",function(container){
     const key="extra:quick-notes";
-    container.innerHTML=`<div class="form-group"><label for="quick-notes-input">Your notes (saved in this browser)</label><textarea id="quick-notes-input" style="min-height:260px" placeholder="Write a note..."></textarea></div><div class="helper-text" id="quick-notes-status">Saved locally on this device.</div><button type="button" class="btn btn-secondary" id="quick-notes-clear">Clear notes</button>`;
+    container.innerHTML=`<div class="form-group"><label for="quick-notes-input">Your notes</label><textarea id="quick-notes-input" style="min-height:260px" placeholder="Write a note..."></textarea></div><div class="helper-text" id="quick-notes-status">Saved.</div><button type="button" class="btn btn-secondary" id="quick-notes-clear">Clear notes</button>`;
     const input=container.querySelector("#quick-notes-input"),status=container.querySelector("#quick-notes-status");
     input.value=KE.Storage.get(key,"");
     const reminder=KE.Reminders.mount(container,"quick-notes",()=>input.value.trim().length>0);
     input.addEventListener("input",()=>{
-      if(KE.Storage.set(key,input.value))status.textContent="Saved locally.";
-      else status.textContent="Could not save: browser storage is unavailable or full.";
+      if(KE.Storage.set(key,input.value))status.textContent="Saved.";
+      else status.textContent="Could not save your notes. Try again.";
       reminder.changed();
     });
     container.querySelector("#quick-notes-clear").onclick=()=>{

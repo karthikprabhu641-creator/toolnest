@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("base64-image", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="dropzone" id="bi-dropzone">
       <div class="dz-ico">🖼️</div><div class="dz-title">Drop an image here</div><div class="dz-sub">or Browse</div>
       <input type="file" id="bi-file-input" accept="image/*" />

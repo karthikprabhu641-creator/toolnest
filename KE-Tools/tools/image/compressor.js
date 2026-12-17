@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("compressor", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="dropzone" id="ic-dropzone">
       <div class="dz-ico">🖼️</div>
       <div class="dz-title">Drop an image here</div>

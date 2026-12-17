@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("date", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="tab-strip">
       <div class="tab-btn active" data-mode="diff">Date difference</div>
       <div class="tab-btn" data-mode="addsub">Add / Subtract days</div>

@@ -4,7 +4,7 @@
    ============================================ */
 KE.registerTool("barcode", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Generated locally in your browser</div>
+    
     <div class="form-row">
       <div class="form-group" style="flex:2;"><label>Value</label><input type="text" id="bc-value" placeholder="e.g. 123456789012" /></div>
       <div class="form-group"><label>Format</label>

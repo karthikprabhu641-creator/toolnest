@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("marks", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="form-row">
       <div class="form-group"><label>Subject</label><input type="text" id="mk-subject" placeholder="e.g. Mathematics" /></div>
     </div>

@@ -166,7 +166,7 @@ window.KE = window.KE || {};
 
   function renderFileTool(container, tool){
     const id = tool.id;
-    container.innerHTML = `<div class="privacy-badge" style="margin-bottom:16px;">Processed locally in your browser. Video files are not uploaded.</div>
+    container.innerHTML = `
       <div class="dropzone" id="${id}-drop"><div class="dz-ico">▶</div><div class="dz-title">Drop ${tool.multi ? "video files" : "a video file"} here</div><div class="dz-sub">or Browse · common browser-supported video formats</div><input id="${id}-files" type="file" accept="video/*" ${tool.multi ? "multiple" : ""}></div>
       <div class="file-list" id="${id}-list"></div>
       <video id="${id}-preview" class="video-tool-preview hidden" controls playsinline preload="metadata"></video>
@@ -751,7 +751,7 @@ window.KE = window.KE || {};
 
   function renderScreenRecorder(container){
     const id = "screen-recorder";
-    container.innerHTML = `<div class="privacy-badge" style="margin-bottom:16px;">Screen video is recorded locally. Your browser will ask you to select a screen or window.</div>
+    container.innerHTML = `
       <div class="btn-row"><button type="button" class="btn btn-accent" id="${id}-start">Start screen recording</button><button type="button" class="btn btn-secondary" id="${id}-stop" disabled>Stop recording</button></div>
       <div class="helper-text" id="${id}-status" aria-live="polite"></div><div id="${id}-result"></div>`;
     const start = container.querySelector(`#${id}-start`), stop = container.querySelector(`#${id}-stop`);

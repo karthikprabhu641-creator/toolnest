@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("attendance-planner", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="form-row">
       <div class="form-group"><label>Total classes held so far</label><input type="number" id="ap-total" min="0" step="1" placeholder="e.g. 100" /></div>
       <div class="form-group"><label>Classes attended</label><input type="number" id="ap-attended" min="0" step="1" placeholder="e.g. 68" /></div>

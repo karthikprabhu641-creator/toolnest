@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("jwt", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="helper-text" style="margin-bottom:14px;">⚠️ Decoding a JWT does not verify its signature.</div>
     <div class="form-group">
       <label>JWT</label>

@@ -4,7 +4,7 @@
    ============================================ */
 KE.registerTool("images-to-pdf", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="dropzone" id="ip-dropzone">
       <div class="dz-ico">🖨️</div><div class="dz-title">Drop images here</div><div class="dz-sub">or Browse — choose multiple images</div>
       <input type="file" id="ip-file-input" accept="image/png,image/jpeg" multiple />

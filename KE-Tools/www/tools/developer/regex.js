@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("regex", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="form-row">
       <div class="form-group" style="flex:2;">
         <label>Regular expression</label>

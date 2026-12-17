@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("age", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="form-row">
       <div class="form-group"><label>Date of birth</label><input type="date" id="age-dob" max="${new Date().toISOString().slice(0,10)}" /></div>
       <div class="form-group"><label>As of date</label><input type="date" id="age-asof" value="${new Date().toISOString().slice(0,10)}" /></div>

@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("time-difference", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="form-row">
       <div class="form-group"><label>Start time</label><input type="time" id="tf-start" step="1" /></div>
       <div class="form-group"><label>End time</label><input type="time" id="tf-end" step="1" /></div>

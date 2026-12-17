@@ -6,7 +6,7 @@ KE.registerTool("cgpa", function(container){
   function mkRow(n){ return { id: KE.Utils.uid(), label:`Semester ${n}`, sgpa:"", credits:"" }; }
 
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="table-wrap">
       <table class="data-table" id="cgpa-table">
         <thead><tr><th>Semester</th><th style="width:130px;">SGPA</th><th style="width:130px;">Credits</th><th></th></tr></thead>

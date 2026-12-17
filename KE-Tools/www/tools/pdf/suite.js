@@ -122,7 +122,7 @@ window.KE = window.KE || {};
   function registerEditor(){
     KE.registerTool("pdf-editor", function(container){
       container.innerHTML = `
-        <div class="privacy-badge" style="margin-bottom:16px;">Processed locally in your browser. The signature tool adds a visual mark, not a cryptographic certificate.</div>
+        
         <div class="form-group"><label for="pdf-editor-file">Choose a PDF</label><input id="pdf-editor-file" type="file" accept="application/pdf"></div>
         <div class="pdf-editor-toolbar">
           <div class="form-group"><label for="pdf-editor-mode">Edit tool</label><select id="pdf-editor-mode">
@@ -135,7 +135,7 @@ window.KE = window.KE || {};
           <div class="form-group"><label for="pdf-editor-color">Mark color</label><input id="pdf-editor-color" type="color" value="#202020"></div>
           <div class="form-group"><label for="pdf-editor-image">Image / signature image (PNG or JPG)</label><input id="pdf-editor-image" type="file" accept="image/png,image/jpeg"></div>
         </div>
-        <div class="helper-text" id="pdf-editor-hint">Upload a PDF, choose a page and tool, then click or drag on the preview. Use the arrows to reorder pages.</div>
+        <div class="helper-text" id="pdf-editor-hint">Upload a PDF, choose a page and tool, then click or drag on the preview. Use the arrows to reorder pages. A drawn signature is a visual mark, not a cryptographic certificate.</div>
         <div class="pdf-editor-layout">
           <div class="pdf-editor-pages" id="pdf-editor-pages"></div>
           <div class="pdf-editor-workspace">
@@ -506,7 +506,7 @@ window.KE = window.KE || {};
   function registerDocumentWriter(){
     KE.registerTool("write-document", function(container){
       container.innerHTML = `
-        <div class="privacy-badge" style="margin-bottom:16px;">Your document stays in this browser. Export uses the browser-loaded PDF writing library.</div>
+        
         <div class="form-row">
           <div class="form-group"><label for="write-document-title">Document title</label><input id="write-document-title" type="text" maxlength="100" value="Untitled document"></div>
           <div class="form-group"><label for="write-document-size">Page size</label><select id="write-document-size"><option value="A4">A4</option><option value="LETTER">Letter</option></select></div>
@@ -578,7 +578,7 @@ window.KE = window.KE || {};
   function registerCompressor(){
     KE.registerTool("pdf-compress", function(container){
       container.innerHTML = `
-        <div class="privacy-badge" style="margin-bottom:16px;">PDF files are processed locally in your browser.</div>
+        
         <div class="form-group"><label for="pdf-compress-file">Choose a PDF</label><input id="pdf-compress-file" type="file" accept="application/pdf"></div>
         <div class="form-row">
           <div class="form-group"><label for="pdf-compress-mode">Compression mode</label><select id="pdf-compress-mode"><option value="structure">Optimize PDF structure (keeps text and vectors)</option><option value="raster">Reduce size by rasterizing pages</option></select></div>
@@ -636,7 +636,7 @@ window.KE = window.KE || {};
   function registerScanner(){
     KE.registerTool("scan-to-pdf", function(container){
       container.innerHTML = `
-        <div class="privacy-badge" style="margin-bottom:16px;">Photos and scans stay on this device. On supported phones, the camera option opens your rear camera.</div>
+        
         <div class="form-group"><label for="scan-to-pdf-files">Take or choose page photos</label><input id="scan-to-pdf-files" type="file" accept="image/*" capture="environment" multiple></div>
         <div class="form-row">
           <div class="form-group"><label for="scan-to-pdf-size">Page size</label><select id="scan-to-pdf-size"><option value="a4">A4</option><option value="letter">Letter</option><option value="fit">Fit to photo</option></select></div>
@@ -709,13 +709,14 @@ window.KE = window.KE || {};
   function registerOcr(){
     KE.registerTool("pdf-ocr", function(container){
       container.innerHTML = `
-        <div class="privacy-badge" style="margin-bottom:16px;">OCR runs in this browser. Tesseract downloads its language model on first use; your document is not uploaded.</div>
+        
         <div class="form-row">
           <div class="form-group"><label for="pdf-ocr-file">Choose a PDF or image</label><input id="pdf-ocr-file" type="file" accept="application/pdf,image/*"></div>
           <div class="form-group"><label for="pdf-ocr-language">OCR language</label><select id="pdf-ocr-language"><option value="eng">English</option><option value="eng+spa">English + Spanish</option><option value="eng+fra">English + French</option><option value="eng+deu">English + German</option><option value="eng+hin">English + Hindi</option></select></div>
           <div class="form-group"><label for="pdf-ocr-scale">Page resolution</label><select id="pdf-ocr-scale"><option value="1.25">Standard</option><option value="1.75" selected>High</option><option value="2.25">Very high</option></select></div>
         </div>
         <div class="btn-row"><button type="button" class="btn btn-accent" id="pdf-ocr-run">Recognize text</button><button type="button" class="btn btn-ghost" id="pdf-ocr-cancel" disabled>Cancel</button></div>
+        <div class="helper-text">OCR downloads the selected language model on first use.</div>
         <div class="helper-text" id="pdf-ocr-status" aria-live="polite"></div>
         <div class="form-group"><label for="pdf-ocr-output">Recognized text</label><textarea id="pdf-ocr-output" rows="12" readonly placeholder="Recognized text will appear here."></textarea></div>
         <div class="btn-row"><button type="button" class="btn btn-secondary" id="pdf-ocr-copy" disabled>Copy text</button><button type="button" class="btn btn-secondary" id="pdf-ocr-download" disabled>Download text</button></div>`;
@@ -814,7 +815,7 @@ window.KE = window.KE || {};
   function registerPasswordProtection(){
     KE.registerTool("pdf-password-protect", function(container){
       container.innerHTML = `
-        <div class="privacy-badge" style="margin-bottom:16px;">The encrypted PDF is created in your browser. Your password and document are not uploaded.</div>
+        
         <div class="form-group"><label for="pdf-protect-file">Choose a PDF</label><input id="pdf-protect-file" type="file" accept="application/pdf"></div>
         <div class="form-row">
           <div class="form-group"><label for="pdf-protect-password">Open password</label><input id="pdf-protect-password" type="password" autocomplete="new-password" minlength="8"></div>

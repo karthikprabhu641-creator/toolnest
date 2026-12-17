@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("converter", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="dropzone" id="cv-dropzone">
       <div class="dz-ico">🔄</div>
       <div class="dz-title">Drop an image here</div>

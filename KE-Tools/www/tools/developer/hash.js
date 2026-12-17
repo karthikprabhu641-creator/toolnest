@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("hash", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="tab-strip">
       <div class="tab-btn active" data-src="text">Text</div>
       <div class="tab-btn" data-src="file">File</div>

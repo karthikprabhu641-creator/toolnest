@@ -4,7 +4,7 @@
    ============================================ */
 KE.registerTool("merge", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="dropzone" id="mg-dropzone">
       <div class="dz-ico">📎</div><div class="dz-title">Drop PDFs here</div><div class="dz-sub">or Browse — choose multiple files</div>
       <input type="file" id="mg-file-input" accept="application/pdf" multiple />

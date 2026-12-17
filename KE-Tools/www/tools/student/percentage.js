@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("percentage", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="form-row">
       <div class="form-group"><label>Obtained marks</label><input type="number" id="pc-obtained" step="any" placeholder="e.g. 425" /></div>
       <div class="form-group"><label>Total marks</label><input type="number" id="pc-total" step="any" placeholder="e.g. 500" /></div>

@@ -15,7 +15,11 @@ select, textarea{
   border:1px solid var(--border); background:var(--bg-2); color:var(--text-1);
   font-size:13.5px; transition:border-color .12s ease;
 }
-textarea{ resize:vertical; min-height:130px; font-family:var(--font-mono); line-height:1.5; }
+textarea{ resize:vertical; min-height:130px; font-family:var(--font-body); line-height:1.5; }
+textarea#json-input,textarea#b64-input,textarea#jwt-input,textarea#he-input,
+textarea#jc-input,textarea#bin-in,textarea#bin-out{
+  font-family:var(--font-mono);
+}
 input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--blue); }
 select{ cursor:pointer; }
 
@@ -37,9 +41,10 @@ input[type=checkbox], input[type=radio]{ accent-color:var(--blue); width:16px; h
 .pdf-editor-preview canvas+canvas{ position:absolute; inset:0; }
 .pdf-document-toolbar{ display:flex; flex-wrap:wrap; gap:7px; align-items:center; padding:8px; border:1px solid var(--border); border-radius:var(--radius-sm) var(--radius-sm) 0 0; background:var(--bg-2); }
 .pdf-document-toolbar select{ width:auto; min-width:135px; }
-.pdf-document-editor{ min-height:420px; padding:28px; border:1px solid var(--border); border-top:0; border-radius:0 0 var(--radius-sm) var(--radius-sm); background:#fff; color:#222; font-family:Georgia,serif; font-size:16px; line-height:1.55; outline:none; }
+.pdf-document-editor{ min-height:420px; padding:28px; border:1px solid var(--border); border-top:0; border-radius:0 0 var(--radius-sm) var(--radius-sm); background:#fff; color:#222; font-family:var(--font-body); font-size:16px; line-height:1.55; outline:none; }
 .pdf-document-editor:focus{ border-color:var(--blue); }
 .pdf-document-editor h1,.pdf-document-editor h2{ line-height:1.2; }
+.pdf-document-editor h1,.pdf-document-editor h2{ font-family:var(--font-body); font-weight:600; }
 
 @media(max-width:640px){
   .pdf-editor-layout{ grid-template-columns:1fr; }
@@ -62,9 +67,9 @@ input[type=checkbox], input[type=radio]{ accent-color:var(--blue); width:16px; h
 .result-row{ display:flex; justify-content:space-between; align-items:center; padding:7px 0; font-size:13.5px; border-bottom:1px solid var(--border-soft); }
 .result-row:last-child{ border-bottom:none; }
 .result-row .rlabel{ color:var(--text-3); }
-.result-row .rval{ font-weight:700; }
+.result-row .rval{ font-weight:600; }
 .result-big{ text-align:center; padding:10px 0 4px; }
-.result-big .num{ font-size:40px; font-weight:800; background:linear-gradient(120deg,var(--blue),var(--cyan)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.result-big .num{ font-size:40px; font-weight:600; background:linear-gradient(120deg,var(--blue),var(--cyan)); -webkit-background-clip:text; background-clip:text; color:transparent; }
 .result-big .lbl{ font-size:12.5px; color:var(--text-3); margin-top:2px; }
 
 table.data-table{ width:100%; border-collapse:collapse; font-size:13px; }
@@ -102,7 +107,7 @@ table.data-table td.actions{ width:36px; text-align:center; }
 .preview-box{ background:var(--bg-2); border:1px solid var(--border); border-radius:var(--radius-md); padding:12px; text-align:center; }
 .preview-box img, .preview-box canvas{ max-width:100%; max-height:260px; border-radius:6px; margin:0 auto 8px; }
 .preview-box .pb-label{ font-size:11.5px; color:var(--text-3); }
-.preview-box .pb-size{ font-size:13px; font-weight:700; margin-top:2px; }
+.preview-box .pb-size{ font-size:13px; font-weight:600; margin-top:2px; }
 
 .thumb-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; margin-top:14px; }
 .thumb-card{
@@ -118,7 +123,7 @@ table.data-table td.actions{ width:36px; text-align:center; }
 .strength-meter .fill{ height:100%; border-radius:99px; transition:width .15s ease, background .15s ease; }
 
 .stopwatch-display, .timer-display{
-  font-family:var(--font-mono); font-size:52px; font-weight:700; text-align:center;
+  font-family:var(--font-mono); font-size:52px; font-weight:600; text-align:center;
   letter-spacing:.02em; margin:22px 0; color:var(--text-1);
 }
 .pomodoro-ring{ display:flex; justify-content:center; margin:10px 0 20px; }

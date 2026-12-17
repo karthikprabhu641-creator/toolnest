@@ -3,7 +3,7 @@
    ============================================ */
 KE.registerTool("password", function(container){
   container.innerHTML = `
-    <div class="privacy-badge" style="margin-bottom:16px;">🔒 Processed locally in your browser</div>
+    
     <div class="code-output" id="pw-output" style="font-size:18px; text-align:center; letter-spacing:1px;">Click "Generate" to create a password.</div>
     <div class="btn-row">
       <button class="btn btn-accent" id="pw-gen">Generate</button>

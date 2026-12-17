@@ -125,7 +125,7 @@ main#main-content{ max-width:1280px; }
   border-color:rgba(255,255,255,.86);
 }
 .auth-brand{ margin-bottom:26px; }
-.auth-brand h1{ font-size:21px; font-weight:650; }
+.auth-brand h1{ font-family:var(--font-heading); font-size:21px; font-weight:700; }
 .auth-brand p{ color:var(--text-2); }
 .auth-tabs,.tab-strip{ border:1px solid var(--glass-line); }
 .auth-tab,.tab-strip .tab-btn{

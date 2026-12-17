@@ -309,7 +309,7 @@ window.KE = window.KE || {};
   function renderFileTool(container, tool){
     const id = tool.id;
     container.innerHTML = `
-      <div class="privacy-badge" style="margin-bottom:16px;">Processed locally in your browser; files are not uploaded.</div>
+      
       <div class="dropzone" id="${id}-drop"><div class="dz-ico">♫</div><div class="dz-title">Drop ${tool.multi ? "audio files" : "an audio file"} here</div><div class="dz-sub">or Browse · common browser-supported audio formats</div><input id="${id}-files" type="file" accept="audio/*" ${tool.multi ? "multiple" : ""}></div>
       <div class="file-list" id="${id}-list"></div>
       <audio id="${id}-preview" controls class="hidden" style="width:100%;margin-top:14px;"></audio>
@@ -604,7 +604,7 @@ window.KE = window.KE || {};
 
   function renderRecorder(container){
     const id = "voice-recorder";
-    container.innerHTML = `<div class="privacy-badge" style="margin-bottom:16px;">Microphone audio is recorded locally and is not uploaded.</div>
+    container.innerHTML = `
       <div class="form-row"><div class="form-group"><label for="${id}-format">Recording format</label><select id="${id}-format"><option value="default">Browser default</option><option value="webm">WebM / Opus</option><option value="ogg">Ogg / Opus</option></select></div></div>
       <div class="btn-row"><button type="button" class="btn btn-accent" id="${id}-start">Start recording</button><button type="button" class="btn btn-secondary" id="${id}-stop" disabled>Stop recording</button></div>
       <div class="helper-text" id="${id}-status" aria-live="polite"></div><div id="${id}-result"></div>`;
@@ -675,7 +675,7 @@ window.KE = window.KE || {};
 
   function renderTranscription(container){
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    container.innerHTML = `<div class="privacy-badge" style="margin-bottom:16px;">Uses your browser’s speech recognition. Availability and audio handling depend on your browser.</div>
+    container.innerHTML = `
       <div class="form-row"><div class="form-group"><label for="speech-to-text-language">Recognition language</label><select id="speech-to-text-language"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="es-ES">Spanish</option><option value="fr-FR">French</option><option value="de-DE">German</option><option value="ja-JP">Japanese</option></select></div></div>
       <div class="btn-row"><button type="button" class="btn btn-accent" id="speech-to-text-start" ${SpeechRecognition ? "" : "disabled"}>Start dictation</button><button type="button" class="btn btn-secondary" id="speech-to-text-stop" disabled>Stop</button><button type="button" class="btn btn-ghost" id="speech-to-text-clear">Clear</button></div>
       <div class="helper-text" id="speech-to-text-status" aria-live="polite">${SpeechRecognition ? "Press Start dictation and speak into your microphone." : "Speech recognition is not available in this browser."}</div>
