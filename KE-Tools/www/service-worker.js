@@ -1,11 +1,11 @@
 /* ============================================
    KE Tools — service-worker.js
    Caches the core app shell (HTML/CSS/JS) so the
-   UI loads offline. Tool libraries loaded from a
-   CDN (pdf-lib, PDF.js, QR/Barcode) still require
+   UI loads offline. Tool libraries loaded from CDNs
+   (PDF.js, pdf-lib, pdfmake, Tesseract, QR/Barcode) still require
    an internet connection the first time they load.
    ============================================ */
-const CACHE_NAME = "ke-tools-v34";
+const CACHE_NAME = "ke-tools-v35";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -36,6 +36,7 @@ const CORE_ASSETS = [
   "./js/app.js",
   "./tools/audio/audio.js",
   "./tools/video/video.js",
+  "./tools/pdf/suite.js",
   "./assets/toolnest-logo-192.png",
   "./assets/toolnest-logo-512.png",
   "./assets/toolnest-logo.png"

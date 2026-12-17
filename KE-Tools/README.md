@@ -76,8 +76,8 @@ static file server does not run the reminder API.
 
 ## Third-party libraries (loaded via CDN)
 
-ToolNest is "mostly client-side" but four tool categories rely on
-well-established open-source libraries that are loaded from cdnjs at
+ToolNest is "mostly client-side" but some tools rely on
+well-established open-source libraries that are loaded from CDNs at
 runtime, rather than bundled in the ZIP (this environment could not reach
 the internet to download and vendor them locally). This means:
 
@@ -85,14 +85,27 @@ the internet to download and vendor them locally). This means:
 |---|---|---|
 | **pdf-lib** | Merge, Split, Extract, Delete, Reorder, Rotate, Images→PDF | cdnjs.cloudflare.com/ajax/libs/pdf-lib |
 | **PDF.js** | Page thumbnails (Delete/Reorder/Rotate), PDF→Images | cdnjs.cloudflare.com/ajax/libs/pdf.js |
+| **pdfmake** | Write Document, PDF password protection | cdnjs.cloudflare.com/ajax/libs/pdfmake |
+| **Tesseract.js** | Browser-based OCR | cdn.jsdelivr.net/npm/tesseract.js |
 | **qrcodejs** | QR Generator | cdnjs.cloudflare.com/ajax/libs/qrcodejs |
 | **JsBarcode** | Barcode Generator | cdnjs.cloudflare.com/ajax/libs/JsBarcode |
 
 All processing still happens **entirely in your browser** — your files are
 never uploaded anywhere — but the first page load needs internet access to
-fetch these scripts. If you want a fully offline build, download the four
-libraries above and replace the `<script src="https://cdnjs...">` tags in
+fetch these scripts and (for OCR) the selected language data. If you want a
+fully offline build, download the libraries above and replace the CDN
+`<script src="https://...">` tags in
 `index.html` with local paths into the `libraries/` folder.
+
+The PDF Editor adds text, highlights, drawn marks, signatures and images,
+and can reorder or remove pages before export. Write Document supports common
+inline formatting, headings and lists. PDF Compressor offers structural
+rewriting or lossy page rasterization; rasterized text is no longer searchable.
+Scan to PDF accepts camera photos on supported phones. OCR runs locally using
+Tesseract.js, but downloads language data the first time a language is used.
+Password Protect PDF creates an encrypted PDF by rasterizing the source pages;
+it does not preserve selectable text, forms, links, or mixed page sizes. Keep
+the original document.
 
 Audio tools use native browser audio APIs and process uploaded files locally.
 The browser must support the uploaded format to decode it. Opus export depends
@@ -133,7 +146,7 @@ KE-Tools/
     ├── student/        7 tools
     ├── developer/      11 tools
     ├── image/          6 tools
-    ├── pdf/            8 tools
+    ├── pdf/            PDF editing, writing, scanning, OCR and conversion tools
     ├── utilities/      10 tools
     └── games/          chess game, local rules engine and styles
 ```

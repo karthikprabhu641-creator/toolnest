@@ -1,0 +1,877 @@
+/* Browser-local PDF editing, authoring, OCR, and export tools. */
+window.KE = window.KE || {};
+
+(function(){
+  const U = KE.Utils;
+  const PAGE_SIZES = {
+    a4:[595.28, 841.89],
+    letter:[612, 792],
+  };
+
+  function getPdfLib(){
+    if(!window.PDFLib) throw new Error("The PDF editing library failed to load. Connect to the internet and retry.");
+    return window.PDFLib;
+  }
+
+  function getPdfJs(){
+    if(!window.pdfjsLib) throw new Error("The PDF rendering library failed to load. Connect to the internet and retry.");
+    if(!window.pdfjsLib.GlobalWorkerOptions.workerSrc){
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+    return window.pdfjsLib;
+  }
+
+  function getPdfMake(){
+    if(!window.pdfMake || typeof window.pdfMake.createPdf !== "function"){
+      throw new Error("The PDF writing library failed to load. Connect to the internet and retry.");
+    }
+    return window.pdfMake;
+  }
+
+  async function loadPdfJs(bytes){
+    const pdfjs = getPdfJs();
+    const data = bytes instanceof Uint8Array ? bytes.slice() : new Uint8Array(bytes.slice(0));
+    return pdfjs.getDocument({data}).promise;
+  }
+
+  async function renderPdfPages(file, scale, onPage, shouldCancel){
+    const bytes = await file.arrayBuffer();
+    const pdf = await loadPdfJs(bytes);
+    for(let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++){
+      if(shouldCancel && shouldCancel()) break;
+      const page = await pdf.getPage(pageNumber);
+      const viewport = page.getViewport({scale});
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const context = canvas.getContext("2d", {willReadFrequently:true});
+      if(!context) throw new Error("Canvas rendering is unavailable in this browser.");
+      await page.render({canvasContext:context, viewport}).promise;
+      await onPage({
+        pageNumber,
+        pageCount:pdf.numPages,
+        width:viewport.width / scale,
+        height:viewport.height / scale,
+        canvas,
+      });
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+    return pdf.numPages;
+  }
+
+  function canvasJpeg(canvas, quality){
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(blob => {
+        if(blob) resolve(blob);
+        else reject(new Error("Could not encode the PDF page image."));
+      }, "image/jpeg", quality);
+    });
+  }
+
+  function showDownload(status, filename, blob, detail){
+    status.replaceChildren();
+    const panel = U.el("div", {class:"result-panel"});
+    panel.appendChild(U.el("div", {class:"helper-text"}, detail));
+    const button = U.el("button", {type:"button", class:"btn btn-accent"}, `Download ${filename}`);
+    button.addEventListener("click", () => U.downloadBlob(filename, blob));
+    panel.appendChild(button);
+    status.appendChild(panel);
+  }
+
+  function parseHexColor(hex, pdf){
+    const value = /^#?([0-9a-f]{6})$/i.exec(hex);
+    if(!value) return pdf.rgb(0, 0, 0);
+    const number = parseInt(value[1], 16);
+    return pdf.rgb(((number >> 16) & 255) / 255, ((number >> 8) & 255) / 255, (number & 255) / 255);
+  }
+
+  function pointerToPagePoint(x, y, canvasWidth, canvasHeight, pageWidth, pageHeight){
+    return {
+      x:x * pageWidth / canvasWidth,
+      y:pageHeight - y * pageHeight / canvasHeight,
+    };
+  }
+
+  function validatePassword(password, confirmation){
+    if(typeof password !== "string" || password.length < 8){
+      throw new Error("Use a password with at least 8 characters.");
+    }
+    if(password !== confirmation) throw new Error("The passwords do not match.");
+    return password;
+  }
+
+  function buildProtectedDefinition(images, width, height, password){
+    return {
+      userPassword:password,
+      version:"1.7",
+      pageSize:{width, height},
+      pageMargins:[0, 0, 0, 0],
+      defaultStyle:{font:"Roboto"},
+      content:images.map((image, index) => ({
+        image,
+        fit:[width, height],
+        alignment:"center",
+        pageBreak:index < images.length - 1 ? "after" : undefined,
+      })),
+    };
+  }
+
+  KE.PdfCore = {pointerToPagePoint, validatePassword, buildProtectedDefinition};
+
+  function registerEditor(){
+    KE.registerTool("pdf-editor", function(container){
+      container.innerHTML = `
+        <div class="privacy-badge" style="margin-bottom:16px;">Processed locally in your browser. The signature tool adds a visual mark, not a cryptographic certificate.</div>
+        <div class="form-group"><label for="pdf-editor-file">Choose a PDF</label><input id="pdf-editor-file" type="file" accept="application/pdf"></div>
+        <div class="pdf-editor-toolbar">
+          <div class="form-group"><label for="pdf-editor-mode">Edit tool</label><select id="pdf-editor-mode">
+            <option value="select">Select page</option><option value="text">Add text</option>
+            <option value="highlight">Highlight</option><option value="draw">Draw</option>
+            <option value="signature">Draw signature</option><option value="image">Place image</option>
+          </select></div>
+          <div class="form-group"><label for="pdf-editor-text">Text to add</label><input id="pdf-editor-text" type="text" maxlength="160" placeholder="Enter text"></div>
+          <div class="form-group"><label for="pdf-editor-size">Text size</label><input id="pdf-editor-size" type="number" min="6" max="96" value="18"></div>
+          <div class="form-group"><label for="pdf-editor-color">Mark color</label><input id="pdf-editor-color" type="color" value="#202020"></div>
+          <div class="form-group"><label for="pdf-editor-image">Image / signature image (PNG or JPG)</label><input id="pdf-editor-image" type="file" accept="image/png,image/jpeg"></div>
+        </div>
+        <div class="helper-text" id="pdf-editor-hint">Upload a PDF, choose a page and tool, then click or drag on the preview. Use the arrows to reorder pages.</div>
+        <div class="pdf-editor-layout">
+          <div class="pdf-editor-pages" id="pdf-editor-pages"></div>
+          <div class="pdf-editor-workspace">
+            <div class="pdf-editor-preview" id="pdf-editor-preview"><canvas id="pdf-editor-base"></canvas><canvas id="pdf-editor-overlay"></canvas></div>
+            <div class="btn-row"><button type="button" class="btn btn-accent" id="pdf-editor-export" disabled>Export edited PDF</button></div>
+          </div>
+        </div>
+        <div id="pdf-editor-status" aria-live="polite"></div>`;
+
+      const input = container.querySelector("#pdf-editor-file");
+      const modeInput = container.querySelector("#pdf-editor-mode");
+      const textInput = container.querySelector("#pdf-editor-text");
+      const sizeInput = container.querySelector("#pdf-editor-size");
+      const colorInput = container.querySelector("#pdf-editor-color");
+      const imageInput = container.querySelector("#pdf-editor-image");
+      const pagesBox = container.querySelector("#pdf-editor-pages");
+      const base = container.querySelector("#pdf-editor-base");
+      const overlay = container.querySelector("#pdf-editor-overlay");
+      const exportButton = container.querySelector("#pdf-editor-export");
+      const status = container.querySelector("#pdf-editor-status");
+      const hint = container.querySelector("#pdf-editor-hint");
+      let pdfView = null, pdfBytes = null, entries = [], selectedIndex = -1;
+      let selectedImage = null, dragging = false, dragStart = null, currentStroke = null;
+      let pageWidth = 0, pageHeight = 0;
+      modeInput.addEventListener("change", () => {
+        if(modeInput.value === "highlight") colorInput.value = "#ffe66d";
+        else if(colorInput.value.toLowerCase() === "#ffe66d") colorInput.value = "#202020";
+      });
+
+      async function renderPageList(){
+        pagesBox.replaceChildren();
+        for(let index = 0; index < entries.length; index++){
+          const entry = entries[index];
+          const card = U.el("div", {class:`pdf-editor-page${index === selectedIndex ? " selected" : ""}`});
+          const select = U.el("button", {type:"button", class:"pdf-editor-page-select"});
+          const thumb = document.createElement("canvas");
+          const pdfPage = await pdfView.getPage(entry.originalIndex + 1);
+          const pageViewport = pdfPage.getViewport({scale:Math.min(0.2, 110 / pdfPage.getViewport({scale:1, rotation:0}).width), rotation:0});
+          thumb.width = Math.ceil(pageViewport.width);
+          thumb.height = Math.ceil(pageViewport.height);
+          await pdfPage.render({canvasContext:thumb.getContext("2d"), viewport:pageViewport}).promise;
+          select.append(thumb, U.el("span", {}, `Page ${index + 1}`));
+          select.addEventListener("click", () => {
+            selectedIndex = index;
+            renderPageList();
+            renderSelectedPage();
+          });
+          const controls = U.el("div", {class:"pdf-editor-page-controls"});
+          const up = U.el("button", {type:"button", class:"btn btn-sm", title:"Move page up"}, "↑");
+          const down = U.el("button", {type:"button", class:"btn btn-sm", title:"Move page down"}, "↓");
+          const remove = U.el("button", {type:"button", class:"btn btn-sm", title:"Delete page"}, "×");
+          up.disabled = index === 0;
+          down.disabled = index === entries.length - 1;
+          up.addEventListener("click", () => movePage(index, index - 1));
+          down.addEventListener("click", () => movePage(index, index + 1));
+          remove.addEventListener("click", () => deletePage(index));
+          controls.append(up, down, remove);
+          card.append(select, controls);
+          pagesBox.appendChild(card);
+        }
+      }
+
+      function movePage(from, to){
+        if(to < 0 || to >= entries.length) return;
+        const [page] = entries.splice(from, 1);
+        entries.splice(to, 0, page);
+        selectedIndex = to;
+        renderPageList();
+        renderSelectedPage();
+      }
+
+      function deletePage(index){
+        if(entries.length <= 1){
+          U.toast("Keep at least one page in the exported PDF.", "error");
+          return;
+        }
+        entries.splice(index, 1);
+        if(selectedIndex >= entries.length) selectedIndex = entries.length - 1;
+        else if(index < selectedIndex) selectedIndex--;
+        renderPageList();
+        renderSelectedPage();
+      }
+
+      function paintAnnotation(context, annotation, scaleX, scaleY, canvasHeight){
+        if(annotation.type === "text" || annotation.type === "signature-text"){
+          context.save();
+          context.fillStyle = annotation.color;
+          context.font = `${annotation.type === "signature-text" ? "italic " : ""}${annotation.size * scaleX}px sans-serif`;
+          context.fillText(annotation.text, annotation.x * scaleX, canvasHeight - annotation.y * scaleY);
+          context.restore();
+        }else if(annotation.type === "highlight"){
+          context.save();
+          context.fillStyle = annotation.color;
+          context.globalAlpha = 0.32;
+          context.fillRect(annotation.x * scaleX, canvasHeight - (annotation.y + annotation.height) * scaleY,
+            annotation.width * scaleX, annotation.height * scaleY);
+          context.restore();
+        }else if(annotation.type === "image" && annotation.image){
+          const width = annotation.width * scaleX, height = annotation.height * scaleY;
+          context.drawImage(annotation.image, annotation.x * scaleX - width / 2,
+            canvasHeight - annotation.y * scaleY - height / 2, width, height);
+        }else if(annotation.type === "draw" || annotation.type === "signature"){
+          if(!annotation.points.length) return;
+          context.save();
+          context.strokeStyle = annotation.color;
+          context.lineWidth = annotation.thickness * scaleX;
+          context.lineCap = "round";
+          context.lineJoin = "round";
+          context.beginPath();
+          annotation.points.forEach((point, index) => {
+            const x = point.x * scaleX, y = canvasHeight - point.y * scaleY;
+            if(index === 0) context.moveTo(x, y);
+            else context.lineTo(x, y);
+          });
+          if(annotation.points.length === 1){
+            const point = annotation.points[0];
+            context.arc(point.x * scaleX, canvasHeight - point.y * scaleY, Math.max(1, context.lineWidth / 2), 0, Math.PI * 2);
+            context.fillStyle = annotation.color;
+            context.fill();
+          }else context.stroke();
+          context.restore();
+        }
+      }
+
+      async function renderSelectedPage(){
+        overlay.width = overlay.height = base.width = base.height = 0;
+        if(!pdfView || selectedIndex < 0 || !entries[selectedIndex]) return;
+        const entry = entries[selectedIndex];
+        const page = await pdfView.getPage(entry.originalIndex + 1);
+        const pageSize = page.getViewport({scale:1, rotation:0});
+        pageWidth = pageSize.width;
+        pageHeight = pageSize.height;
+        const scale = Math.min(1.35, 900 / pageWidth);
+        const viewport = page.getViewport({scale, rotation:0});
+        base.width = overlay.width = Math.ceil(viewport.width);
+        base.height = overlay.height = Math.ceil(viewport.height);
+        const context = base.getContext("2d");
+        await page.render({canvasContext:context, viewport}).promise;
+        const overlayContext = overlay.getContext("2d");
+        const scaleX = base.width / pageWidth, scaleY = base.height / pageHeight;
+        entry.annotations.forEach(annotation => paintAnnotation(overlayContext, annotation, scaleX, scaleY, overlay.height));
+      }
+
+      input.addEventListener("change", async () => {
+        const file = input.files[0];
+        if(!file) return;
+        status.textContent = "Loading PDF pages…";
+        pagesBox.replaceChildren();
+        try{
+          pdfBytes = await file.arrayBuffer();
+          pdfView = await loadPdfJs(pdfBytes);
+          const source = await getPdfLib().PDFDocument.load(pdfBytes);
+          if(!source.getPageCount()) throw new Error("This PDF has no pages.");
+          entries = Array.from({length:source.getPageCount()}, (_, originalIndex) => ({originalIndex, annotations:[]}));
+          selectedIndex = 0;
+          exportButton.disabled = false;
+          await renderPageList();
+          await renderSelectedPage();
+          status.textContent = `${entries.length} page(s) loaded.`;
+        }catch(error){
+          pdfView = null;
+          entries = [];
+          selectedIndex = -1;
+          exportButton.disabled = true;
+          status.textContent = error.message || "Could not open this PDF.";
+          U.toast(status.textContent, "error");
+        }
+      });
+
+      imageInput.addEventListener("change", async () => {
+        const file = imageInput.files[0];
+        if(!file) return;
+        if(!["image/png", "image/jpeg"].includes(file.type)){
+          selectedImage = null;
+          U.toast("Choose a PNG or JPEG image.", "error");
+          return;
+        }
+        try{
+          const dataUrl = await U.readFileAsDataURL(file);
+          const image = await U.loadImage(dataUrl);
+          selectedImage = {file, image};
+          modeInput.value = "image";
+          hint.textContent = "Click on the page preview to place the selected image.";
+        }catch(error){
+          selectedImage = null;
+          U.toast(error.message || "Could not load that image.", "error");
+        }
+      });
+
+      function pointFromEvent(event){
+        const bounds = overlay.getBoundingClientRect();
+        const px = (event.clientX - bounds.left) * overlay.width / bounds.width;
+        const py = (event.clientY - bounds.top) * overlay.height / bounds.height;
+        const point = pointerToPagePoint(px, py, overlay.width, overlay.height, pageWidth, pageHeight);
+        return {x:point.x, y:point.y, px, py};
+      }
+
+      overlay.addEventListener("pointerdown", event => {
+        if(selectedIndex < 0 || !overlay.width) return;
+        const mode = modeInput.value;
+        if(mode === "select") return;
+        event.preventDefault();
+        const point = pointFromEvent(event);
+        const entry = entries[selectedIndex];
+        if(mode === "text"){
+          const text = textInput.value.trim();
+          const size = Number(sizeInput.value);
+          if(!text){ U.toast("Enter the text to add first.", "error"); return; }
+          if(!Number.isFinite(size) || size < 6 || size > 96){ U.toast("Text size must be from 6 to 96 points.", "error"); return; }
+          entry.annotations.push({type:"text", text, x:point.x, y:point.y, size, color:colorInput.value});
+          renderSelectedPage();
+          return;
+        }
+        if(mode === "image"){
+          if(!selectedImage){ U.toast("Choose a PNG or JPEG image first.", "error"); return; }
+          const scale = Math.min(
+            120 / selectedImage.image.naturalWidth,
+            pageWidth * 0.4 / selectedImage.image.naturalWidth,
+            pageHeight * 0.4 / selectedImage.image.naturalHeight,
+          );
+          const width = selectedImage.image.naturalWidth * scale;
+          const height = selectedImage.image.naturalHeight * scale;
+          entry.annotations.push({
+            type:"image",
+            x:U.clamp(point.x, width / 2, pageWidth - width / 2),
+            y:U.clamp(point.y, height / 2, pageHeight - height / 2),
+            width, height, image:selectedImage.image, file:selectedImage.file,
+          });
+          renderSelectedPage();
+          return;
+        }
+        dragging = true;
+        overlay.setPointerCapture(event.pointerId);
+        dragStart = point;
+        if(mode === "draw" || mode === "signature"){
+          currentStroke = {type:mode, color:colorInput.value, thickness:mode === "signature" ? 2.5 : 1.8, points:[{x:point.x, y:point.y}]};
+        }
+      });
+
+      overlay.addEventListener("pointermove", event => {
+        if(!dragging || selectedIndex < 0) return;
+        const point = pointFromEvent(event);
+        const context = overlay.getContext("2d");
+        context.clearRect(0, 0, overlay.width, overlay.height);
+        const entry = entries[selectedIndex];
+        const scaleX = overlay.width / pageWidth, scaleY = overlay.height / pageHeight;
+        entry.annotations.forEach(annotation => paintAnnotation(context, annotation, scaleX, scaleY, overlay.height));
+        if(currentStroke){
+          currentStroke.points.push({x:point.x, y:point.y});
+          paintAnnotation(context, currentStroke, scaleX, scaleY, overlay.height);
+        }else if(modeInput.value === "highlight"){
+          const x = Math.min(dragStart.px, point.px), y = Math.min(dragStart.py, point.py);
+          context.save();
+          context.fillStyle = colorInput.value;
+          context.globalAlpha = 0.32;
+          context.fillRect(x, y, Math.abs(point.px - dragStart.px), Math.abs(point.py - dragStart.py));
+          context.restore();
+        }
+      });
+
+      function finishPointer(event){
+        if(!dragging || selectedIndex < 0) return;
+        dragging = false;
+        const point = pointFromEvent(event);
+        const entry = entries[selectedIndex];
+        if(currentStroke && currentStroke.points.length){
+          entry.annotations.push(currentStroke);
+        }else if(modeInput.value === "highlight"){
+          const left = Math.min(dragStart.px, point.px), top = Math.min(dragStart.py, point.py);
+          const width = Math.abs(point.px - dragStart.px), height = Math.abs(point.py - dragStart.py);
+          if(width > 2 && height > 2){
+            const topLeft = pointerToPagePoint(left, top, overlay.width, overlay.height, pageWidth, pageHeight);
+            entry.annotations.push({
+              type:"highlight", x:topLeft.x, y:topLeft.y - height * pageHeight / overlay.height,
+              width:width * pageWidth / overlay.width, height:height * pageHeight / overlay.height,
+              color:colorInput.value,
+            });
+          }
+        }
+        dragStart = null;
+        currentStroke = null;
+        renderSelectedPage();
+      }
+      overlay.addEventListener("pointerup", finishPointer);
+      overlay.addEventListener("pointercancel", finishPointer);
+
+      exportButton.addEventListener("click", async () => {
+        if(!pdfBytes || entries.length === 0) return;
+        exportButton.disabled = true;
+        status.textContent = "Applying edits and exporting…";
+        try{
+          const pdf = getPdfLib();
+          const source = await pdf.PDFDocument.load(pdfBytes);
+          const regularFont = await source.embedFont(pdf.StandardFonts.Helvetica);
+          const signatureFont = await source.embedFont(pdf.StandardFonts.HelveticaOblique);
+          const embeddedImages = new Map();
+          for(const entry of entries){
+            const page = source.getPages()[entry.originalIndex];
+            const {height} = page.getSize();
+            for(const annotation of entry.annotations){
+              if(annotation.type === "text"){
+                page.drawText(annotation.text, {
+                  x:annotation.x, y:annotation.y, size:annotation.size,
+                  font:regularFont, color:parseHexColor(annotation.color, pdf),
+                });
+              }else if(annotation.type === "highlight"){
+                page.drawRectangle({
+                  x:annotation.x, y:annotation.y, width:annotation.width, height:annotation.height,
+                  color:parseHexColor(annotation.color, pdf), opacity:0.32,
+                });
+              }else if(annotation.type === "draw" || annotation.type === "signature"){
+                const color = parseHexColor(annotation.color, pdf);
+                if(annotation.points.length === 1){
+                  page.drawCircle({x:annotation.points[0].x, y:annotation.points[0].y, size:annotation.thickness / 2, color});
+                }else{
+                  for(let i = 1; i < annotation.points.length; i++){
+                    page.drawLine({
+                      start:annotation.points[i - 1], end:annotation.points[i],
+                      thickness:annotation.thickness, color,
+                    });
+                  }
+                }
+              }else if(annotation.type === "image"){
+                let image = embeddedImages.get(annotation.file);
+                if(!image){
+                  const bytes = await annotation.file.arrayBuffer();
+                  image = annotation.file.type === "image/png" ? await source.embedPng(bytes) : await source.embedJpg(bytes);
+                  embeddedImages.set(annotation.file, image);
+                }
+                page.drawImage(image, {
+                  x:annotation.x - annotation.width / 2,
+                  y:Math.max(0, Math.min(height - annotation.height, annotation.y - annotation.height / 2)),
+                  width:annotation.width, height:annotation.height,
+                });
+              }
+            }
+          }
+          const output = await pdf.PDFDocument.create();
+          const pages = await output.copyPages(source, entries.map(entry => entry.originalIndex));
+          pages.forEach(page => output.addPage(page));
+          const bytes = await output.save();
+          const blob = new Blob([bytes], {type:"application/pdf"});
+          showDownload(status, "edited.pdf", blob, `${entries.length} page(s) exported with annotations and current page order.`);
+        }catch(error){
+          status.textContent = error.message || "Could not export the edited PDF.";
+          U.toast(status.textContent, "error");
+        }finally{
+          exportButton.disabled = false;
+        }
+      });
+    });
+  }
+
+  function collectRichRuns(node, inherited){
+    if(node.nodeType === 3){
+      return node.nodeValue ? [{text:node.nodeValue, ...inherited}] : [];
+    }
+    if(node.nodeType !== 1) return [];
+    if(node.tagName === "BR") return [{text:"\n"}];
+    const next = {...inherited};
+    const tag = node.tagName.toLowerCase();
+    if(tag === "b" || tag === "strong") next.bold = true;
+    if(tag === "i" || tag === "em") next.italics = true;
+    if(tag === "u") next.decoration = "underline";
+    return Array.from(node.childNodes).flatMap(child => collectRichRuns(child, next));
+  }
+
+  function registerDocumentWriter(){
+    KE.registerTool("write-document", function(container){
+      container.innerHTML = `
+        <div class="privacy-badge" style="margin-bottom:16px;">Your document stays in this browser. Export uses the browser-loaded PDF writing library.</div>
+        <div class="form-row">
+          <div class="form-group"><label for="write-document-title">Document title</label><input id="write-document-title" type="text" maxlength="100" value="Untitled document"></div>
+          <div class="form-group"><label for="write-document-size">Page size</label><select id="write-document-size"><option value="A4">A4</option><option value="LETTER">Letter</option></select></div>
+        </div>
+        <div class="pdf-document-toolbar" role="toolbar" aria-label="Document formatting">
+          <button type="button" class="btn btn-sm" data-command="bold" aria-label="Bold"><strong>B</strong></button>
+          <button type="button" class="btn btn-sm" data-command="italic" aria-label="Italic"><em>I</em></button>
+          <button type="button" class="btn btn-sm" data-command="underline" aria-label="Underline"><u>U</u></button>
+          <select id="write-document-block" aria-label="Text style"><option value="P">Paragraph</option><option value="H1">Heading 1</option><option value="H2">Heading 2</option></select>
+          <button type="button" class="btn btn-sm" data-command="insertUnorderedList">Bulleted list</button>
+          <button type="button" class="btn btn-sm" data-command="insertOrderedList">Numbered list</button>
+        </div>
+        <div id="write-document-editor" class="pdf-document-editor" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true"><p><br></p></div>
+        <div class="btn-row"><button type="button" class="btn btn-accent" id="write-document-export">Export PDF</button></div>
+        <div id="write-document-status" aria-live="polite"></div>`;
+      const editor = container.querySelector("#write-document-editor");
+      const status = container.querySelector("#write-document-status");
+      container.querySelectorAll("[data-command]").forEach(button => {
+        button.addEventListener("mousedown", event => event.preventDefault());
+        button.addEventListener("click", () => {
+          editor.focus();
+          document.execCommand(button.dataset.command, false, null);
+        });
+      });
+      container.querySelector("#write-document-block").addEventListener("change", event => {
+        editor.focus();
+        document.execCommand("formatBlock", false, event.target.value);
+      });
+      container.querySelector("#write-document-export").addEventListener("click", async () => {
+        try{
+          const pdfMake = getPdfMake();
+          const blocks = Array.from(editor.children).map(element => {
+            const runs = collectRichRuns(element, {});
+            const tag = element.tagName.toLowerCase();
+            if(tag === "ul" || tag === "ol"){
+              const items = Array.from(element.children).map(item => ({text:collectRichRuns(item, {})}));
+              return tag === "ul" ? {ul:items} : {ol:items};
+            }
+            return {text:runs, style:tag === "h1" ? "documentHeadingOne" : tag === "h2" ? "documentHeadingTwo" : undefined};
+          }).filter(block => JSON.stringify(block).replace(/[^a-z0-9]/gi, "").length > 0);
+          if(!blocks.length || !editor.innerText.trim()) throw new Error("Write some content before exporting.");
+          const rawTitle = container.querySelector("#write-document-title").value.trim() || "document";
+          const filename = `${rawTitle.replace(/[<>:"/\\|?*]+/g, "-").slice(0, 80)}.pdf`;
+          const definition = {
+            info:{title:rawTitle},
+            pageSize:container.querySelector("#write-document-size").value,
+            pageMargins:[54, 54, 54, 54],
+            defaultStyle:{font:"Roboto", fontSize:12, lineHeight:1.25},
+            styles:{
+              documentHeadingOne:{fontSize:24, bold:true, margin:[0, 12, 0, 8]},
+              documentHeadingTwo:{fontSize:18, bold:true, margin:[0, 10, 0, 6]},
+            },
+            content:blocks,
+          };
+          status.textContent = "Creating PDF…";
+          const blob = await new Promise((resolve, reject) => {
+            try{ pdfMake.createPdf(definition).getBlob(resolve); }
+            catch(error){ reject(error); }
+          });
+          showDownload(status, filename, blob, `Created ${filename} · ${U.formatBytes(blob.size)}.`);
+        }catch(error){
+          status.textContent = error.message || "Could not export this document.";
+          U.toast(status.textContent, "error");
+        }
+      });
+    });
+  }
+
+  function registerCompressor(){
+    KE.registerTool("pdf-compress", function(container){
+      container.innerHTML = `
+        <div class="privacy-badge" style="margin-bottom:16px;">PDF files are processed locally in your browser.</div>
+        <div class="form-group"><label for="pdf-compress-file">Choose a PDF</label><input id="pdf-compress-file" type="file" accept="application/pdf"></div>
+        <div class="form-row">
+          <div class="form-group"><label for="pdf-compress-mode">Compression mode</label><select id="pdf-compress-mode"><option value="structure">Optimize PDF structure (keeps text and vectors)</option><option value="raster">Reduce size by rasterizing pages</option></select></div>
+          <div class="form-group pdf-compress-raster hidden"><label for="pdf-compress-quality">JPEG quality</label><input id="pdf-compress-quality" type="range" min="0.35" max="0.9" step="0.05" value="0.65"></div>
+          <div class="form-group pdf-compress-raster hidden"><label for="pdf-compress-scale">Render resolution</label><select id="pdf-compress-scale"><option value="1">Standard</option><option value="1.5" selected>High</option><option value="2">Very high</option></select></div>
+        </div>
+        <p class="helper-text">Raster mode is lossy: it can reduce image-heavy files, but text will no longer be selectable or searchable.</p>
+        <div class="btn-row"><button type="button" class="btn btn-accent" id="pdf-compress-run">Compress PDF</button></div>
+        <div id="pdf-compress-status" aria-live="polite"></div>`;
+      const mode = container.querySelector("#pdf-compress-mode");
+      const rasterOptions = container.querySelectorAll(".pdf-compress-raster");
+      mode.addEventListener("change", () => rasterOptions.forEach(option => option.classList.toggle("hidden", mode.value !== "raster")));
+      container.querySelector("#pdf-compress-run").addEventListener("click", async () => {
+        const file = container.querySelector("#pdf-compress-file").files[0];
+        const status = container.querySelector("#pdf-compress-status");
+        const run = container.querySelector("#pdf-compress-run");
+        if(!file){ U.toast("Choose a PDF file first.", "error"); return; }
+        run.disabled = true;
+        status.textContent = "Optimizing PDF…";
+        try{
+          const pdf = getPdfLib();
+          let outputBytes;
+          if(mode.value === "structure"){
+            const doc = await pdf.PDFDocument.load(await file.arrayBuffer());
+            outputBytes = await doc.save({useObjectStreams:true});
+          }else{
+            const scale = Number(container.querySelector("#pdf-compress-scale").value);
+            const quality = Number(container.querySelector("#pdf-compress-quality").value);
+            const output = await pdf.PDFDocument.create();
+            await renderPdfPages(file, scale, async ({pageNumber, pageCount, width, height, canvas}) => {
+              status.textContent = `Compressing page ${pageNumber} of ${pageCount}…`;
+              const blob = await canvasJpeg(canvas, quality);
+              const image = await output.embedJpg(await blob.arrayBuffer());
+              const page = output.addPage([width, height]);
+              page.drawImage(image, {x:0, y:0, width, height});
+            });
+            outputBytes = await output.save({useObjectStreams:true});
+          }
+          const blob = new Blob([outputBytes], {type:"application/pdf"});
+          const change = Math.round((1 - blob.size / file.size) * 100);
+          const detail = change >= 0
+            ? `${U.formatBytes(file.size)} → ${U.formatBytes(blob.size)} (${change}% smaller).`
+            : `${U.formatBytes(file.size)} → ${U.formatBytes(blob.size)} (${Math.abs(change)}% larger; this file did not compress further).`;
+          showDownload(status, "compressed.pdf", blob, detail);
+        }catch(error){
+          status.textContent = error.message || "Could not compress this PDF.";
+          U.toast(status.textContent, "error");
+        }finally{
+          run.disabled = false;
+        }
+      });
+    });
+  }
+
+  function registerScanner(){
+    KE.registerTool("scan-to-pdf", function(container){
+      container.innerHTML = `
+        <div class="privacy-badge" style="margin-bottom:16px;">Photos and scans stay on this device. On supported phones, the camera option opens your rear camera.</div>
+        <div class="form-group"><label for="scan-to-pdf-files">Take or choose page photos</label><input id="scan-to-pdf-files" type="file" accept="image/*" capture="environment" multiple></div>
+        <div class="form-row">
+          <div class="form-group"><label for="scan-to-pdf-size">Page size</label><select id="scan-to-pdf-size"><option value="a4">A4</option><option value="letter">Letter</option><option value="fit">Fit to photo</option></select></div>
+          <div class="form-group"><label for="scan-to-pdf-filter">Document enhancement</label><select id="scan-to-pdf-filter"><option value="original">Original color</option><option value="gray">Grayscale</option><option value="contrast">High contrast</option></select></div>
+          <div class="form-group"><label for="scan-to-pdf-quality">Image quality</label><input id="scan-to-pdf-quality" type="range" min="0.5" max="0.95" step="0.05" value="0.85"></div>
+        </div>
+        <div class="helper-text" id="scan-to-pdf-list">Select one or more images. Each image becomes a page in the PDF.</div>
+        <div class="btn-row"><button type="button" class="btn btn-accent" id="scan-to-pdf-run">Create scanned PDF</button></div>
+        <div id="scan-to-pdf-status" aria-live="polite"></div>`;
+      const filesInput = container.querySelector("#scan-to-pdf-files");
+      const list = container.querySelector("#scan-to-pdf-list");
+      const status = container.querySelector("#scan-to-pdf-status");
+      filesInput.addEventListener("change", () => {
+        const names = Array.from(filesInput.files).map(file => file.name);
+        list.textContent = names.length ? `${names.length} page photo(s): ${names.join(", ")}` : "Select one or more images.";
+      });
+      container.querySelector("#scan-to-pdf-run").addEventListener("click", async () => {
+        const files = Array.from(filesInput.files || []);
+        if(!files.length){ U.toast("Take or choose at least one page photo.", "error"); return; }
+        const run = container.querySelector("#scan-to-pdf-run");
+        run.disabled = true;
+        try{
+          const pdf = getPdfLib();
+          const output = await pdf.PDFDocument.create();
+          const sizeKey = container.querySelector("#scan-to-pdf-size").value;
+          const filter = container.querySelector("#scan-to-pdf-filter").value;
+          const quality = Number(container.querySelector("#scan-to-pdf-quality").value);
+          for(let index = 0; index < files.length; index++){
+            status.textContent = `Preparing scan ${index + 1} of ${files.length}…`;
+            const image = await U.loadImage(await U.readFileAsDataURL(files[index]));
+            const canvas = document.createElement("canvas");
+            canvas.width = image.naturalWidth;
+            canvas.height = image.naturalHeight;
+            const context = canvas.getContext("2d");
+            if(!context) throw new Error("Canvas image processing is unavailable.");
+            context.filter = filter === "gray" ? "grayscale(1)" : filter === "contrast" ? "grayscale(1) contrast(1.35)" : "none";
+            context.drawImage(image, 0, 0);
+            const blob = await canvasJpeg(canvas, quality);
+            const embedded = await output.embedJpg(await blob.arrayBuffer());
+            const margin = 24;
+            let pageWidth, pageHeight;
+            if(sizeKey === "fit"){
+              pageWidth = embedded.width + margin * 2;
+              pageHeight = embedded.height + margin * 2;
+            }else{
+              [pageWidth, pageHeight] = PAGE_SIZES[sizeKey];
+            }
+            const page = output.addPage([pageWidth, pageHeight]);
+            const availableWidth = Math.max(1, pageWidth - margin * 2);
+            const availableHeight = Math.max(1, pageHeight - margin * 2);
+            const scale = Math.min(availableWidth / embedded.width, availableHeight / embedded.height);
+            const width = embedded.width * scale, height = embedded.height * scale;
+            page.drawImage(embedded, {x:(pageWidth - width) / 2, y:(pageHeight - height) / 2, width, height});
+            canvas.width = 0;
+            canvas.height = 0;
+          }
+          const bytes = await output.save();
+          const blob = new Blob([bytes], {type:"application/pdf"});
+          showDownload(status, "scanned-document.pdf", blob, `Created ${files.length} page(s) · ${U.formatBytes(blob.size)}.`);
+        }catch(error){
+          status.textContent = error.message || "Could not create the scanned PDF.";
+          U.toast(status.textContent, "error");
+        }finally{
+          run.disabled = false;
+        }
+      });
+    });
+  }
+
+  function registerOcr(){
+    KE.registerTool("pdf-ocr", function(container){
+      container.innerHTML = `
+        <div class="privacy-badge" style="margin-bottom:16px;">OCR runs in this browser. Tesseract downloads its language model on first use; your document is not uploaded.</div>
+        <div class="form-row">
+          <div class="form-group"><label for="pdf-ocr-file">Choose a PDF or image</label><input id="pdf-ocr-file" type="file" accept="application/pdf,image/*"></div>
+          <div class="form-group"><label for="pdf-ocr-language">OCR language</label><select id="pdf-ocr-language"><option value="eng">English</option><option value="eng+spa">English + Spanish</option><option value="eng+fra">English + French</option><option value="eng+deu">English + German</option><option value="eng+hin">English + Hindi</option></select></div>
+          <div class="form-group"><label for="pdf-ocr-scale">Page resolution</label><select id="pdf-ocr-scale"><option value="1.25">Standard</option><option value="1.75" selected>High</option><option value="2.25">Very high</option></select></div>
+        </div>
+        <div class="btn-row"><button type="button" class="btn btn-accent" id="pdf-ocr-run">Recognize text</button><button type="button" class="btn btn-ghost" id="pdf-ocr-cancel" disabled>Cancel</button></div>
+        <div class="helper-text" id="pdf-ocr-status" aria-live="polite"></div>
+        <div class="form-group"><label for="pdf-ocr-output">Recognized text</label><textarea id="pdf-ocr-output" rows="12" readonly placeholder="Recognized text will appear here."></textarea></div>
+        <div class="btn-row"><button type="button" class="btn btn-secondary" id="pdf-ocr-copy" disabled>Copy text</button><button type="button" class="btn btn-secondary" id="pdf-ocr-download" disabled>Download text</button></div>`;
+      const status = container.querySelector("#pdf-ocr-status");
+      const output = container.querySelector("#pdf-ocr-output");
+      const run = container.querySelector("#pdf-ocr-run");
+      const cancel = container.querySelector("#pdf-ocr-cancel");
+      const copy = container.querySelector("#pdf-ocr-copy");
+      const download = container.querySelector("#pdf-ocr-download");
+      let worker = null, cancelled = false;
+      async function terminateWorker(){
+        const active = worker;
+        worker = null;
+        if(active) await active.terminate();
+      }
+      container._cleanup = () => {
+        cancelled = true;
+        const active = worker;
+        worker = null;
+        if(active) active.terminate().catch(error => console.error("Could not stop the OCR worker:", error));
+      };
+      cancel.addEventListener("click", async () => {
+        cancelled = true;
+        try{ await terminateWorker(); }
+        catch(error){ U.toast(error.message || "Could not stop the OCR worker.", "error"); }
+      });
+      run.addEventListener("click", async () => {
+        const file = container.querySelector("#pdf-ocr-file").files[0];
+        if(!file){ U.toast("Choose a PDF or image first.", "error"); return; }
+        if(!window.Tesseract || typeof window.Tesseract.createWorker !== "function"){
+          U.toast("The OCR engine failed to load. Connect to the internet and retry.", "error");
+          return;
+        }
+        cancelled = false;
+        run.disabled = true;
+        cancel.disabled = false;
+        output.value = "";
+        try{
+          const language = container.querySelector("#pdf-ocr-language").value;
+          worker = await window.Tesseract.createWorker(language, 1, {
+            workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
+            corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",
+            langPath:"https://tessdata.projectnaptha.com/4.0.0",
+            logger(message){
+              if(message.status) status.textContent = `${message.status}${message.progress ? ` · ${Math.round(message.progress * 100)}%` : ""}`;
+            },
+          });
+          let text = "";
+          const type = file.type.toLowerCase();
+          if(type === "application/pdf" || /\.pdf$/i.test(file.name)){
+            await renderPdfPages(file, Number(container.querySelector("#pdf-ocr-scale").value), async ({pageNumber, pageCount, canvas}) => {
+              if(cancelled) return;
+              status.textContent = `Recognizing page ${pageNumber} of ${pageCount}…`;
+              const result = await worker.recognize(canvas);
+              text += `${text ? "\n\n" : ""}--- Page ${pageNumber} ---\n${result.data.text.trim()}`;
+            }, () => cancelled);
+          }else{
+            const image = await U.loadImage(await U.readFileAsDataURL(file));
+            const canvas = document.createElement("canvas");
+            canvas.width = image.naturalWidth;
+            canvas.height = image.naturalHeight;
+            const context = canvas.getContext("2d");
+            if(!context) throw new Error("Canvas image processing is unavailable.");
+            context.drawImage(image, 0, 0);
+            const result = await worker.recognize(canvas);
+            text = result.data.text.trim();
+          }
+          if(!cancelled){
+            output.value = text;
+            status.textContent = text ? "Text recognition complete." : "No text was recognized.";
+            copy.disabled = download.disabled = !text;
+          }
+        }catch(error){
+          if(!cancelled){
+            status.textContent = error.message || "Could not recognize text.";
+            U.toast(status.textContent, "error");
+          }
+        }finally{
+          try{ await terminateWorker(); }
+          catch(error){ U.toast(error.message || "Could not stop the OCR worker.", "error"); }
+          run.disabled = false;
+          cancel.disabled = true;
+        }
+      });
+      copy.addEventListener("click", async () => {
+        if(!output.value) return;
+        try{ await U.copyToClipboard(output.value); U.toast("Recognized text copied.", "success"); }
+        catch(error){ U.toast(error.message || "Could not copy the text.", "error"); }
+      });
+      download.addEventListener("click", () => {
+        if(output.value) U.downloadText("recognized-text.txt", output.value);
+      });
+    });
+  }
+
+  function registerPasswordProtection(){
+    KE.registerTool("pdf-password-protect", function(container){
+      container.innerHTML = `
+        <div class="privacy-badge" style="margin-bottom:16px;">The encrypted PDF is created in your browser. Your password and document are not uploaded.</div>
+        <div class="form-group"><label for="pdf-protect-file">Choose a PDF</label><input id="pdf-protect-file" type="file" accept="application/pdf"></div>
+        <div class="form-row">
+          <div class="form-group"><label for="pdf-protect-password">Open password</label><input id="pdf-protect-password" type="password" autocomplete="new-password" minlength="8"></div>
+          <div class="form-group"><label for="pdf-protect-confirm">Confirm password</label><input id="pdf-protect-confirm" type="password" autocomplete="new-password" minlength="8"></div>
+          <div class="form-group"><label for="pdf-protect-quality">Page image quality</label><select id="pdf-protect-quality"><option value="0.72">Smaller file</option><option value="0.88" selected>Balanced</option><option value="0.96">Higher quality</option></select></div>
+        </div>
+        <p class="helper-text">The browser PDF library cannot encrypt existing PDF objects, so this tool renders each page into a new password-protected PDF. Text becomes an image, pages share the first page's size, and text/forms/links are not preserved. Keep the original.</p>
+        <div class="btn-row"><button type="button" class="btn btn-accent" id="pdf-protect-run">Create protected PDF</button></div>
+        <div class="helper-text" id="pdf-protect-status" aria-live="polite"></div>`;
+      const status = container.querySelector("#pdf-protect-status");
+      const run = container.querySelector("#pdf-protect-run");
+      run.addEventListener("click", async () => {
+        const file = container.querySelector("#pdf-protect-file").files[0];
+        if(!file){ U.toast("Choose a PDF file first.", "error"); return; }
+        let password;
+        try{
+          password = validatePassword(
+            container.querySelector("#pdf-protect-password").value,
+            container.querySelector("#pdf-protect-confirm").value,
+          );
+        }catch(error){
+          U.toast(error.message, "error");
+          return;
+        }
+        run.disabled = true;
+        try{
+          const pdfMake = getPdfMake();
+          let pageSize = null;
+          const images = [];
+          const quality = Number(container.querySelector("#pdf-protect-quality").value);
+          const pages = await renderPdfPages(file, 1.5, async ({pageNumber, pageCount, width, height, canvas}) => {
+            if(!pageSize) pageSize = {width, height};
+            status.textContent = `Preparing page ${pageNumber} of ${pageCount} for encryption…`;
+            images.push(canvas.toDataURL("image/jpeg", quality));
+          });
+          if(!images.length || !pageSize) throw new Error("No pages were rendered.");
+          const definition = buildProtectedDefinition(images, pageSize.width, pageSize.height, password);
+          status.textContent = "Encrypting and exporting…";
+          const blob = await new Promise((resolve, reject) => {
+            try{ pdfMake.createPdf(definition).getBlob(resolve); }
+            catch(error){ reject(error); }
+          });
+          showDownload(status, "protected.pdf", blob, `Created an encrypted PDF with ${pages} page(s) · ${U.formatBytes(blob.size)}.`);
+        }catch(error){
+          status.textContent = error.message || "Could not protect this PDF.";
+          U.toast(status.textContent, "error");
+        }finally{
+          run.disabled = false;
+        }
+      });
+    });
+  }
+
+  registerEditor();
+  registerDocumentWriter();
+  registerCompressor();
+  registerScanner();
+  registerOcr();
+  registerPasswordProtection();
+})();

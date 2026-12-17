@@ -80,6 +80,12 @@ KE.Registry = [
   { id:"rotate-pdf", name:"Rotate Pages", cat:"pdf", catLabel:"PDF", icon:"rotate", kw:"pdf rotate pages" },
   { id:"images-to-pdf", name:"Images → PDF", cat:"pdf", catLabel:"PDF", icon:"printer", kw:"images to pdf convert" },
   { id:"pdf-to-images", name:"PDF → Images", cat:"pdf", catLabel:"PDF", icon:"image", kw:"pdf to images render pages" },
+  { id:"pdf-editor", name:"PDF Editor", cat:"pdf", catLabel:"PDF", icon:"edit", kw:"pdf editor text highlight draw signature image reorder delete pages" },
+  { id:"write-document", name:"Write Document", cat:"pdf", catLabel:"PDF", icon:"note", kw:"write document word editor export pdf" },
+  { id:"pdf-compress", name:"PDF Compressor", cat:"pdf", catLabel:"PDF", icon:"compressor", kw:"pdf compress reduce file size optimize" },
+  { id:"scan-to-pdf", name:"Scan to PDF", cat:"pdf", catLabel:"PDF", icon:"scanner", kw:"scan paper camera photos images pdf" },
+  { id:"pdf-ocr", name:"PDF OCR", cat:"pdf", catLabel:"PDF", icon:"note", kw:"pdf ocr scan recognize extract text image" },
+  { id:"pdf-password-protect", name:"Password Protect PDF", cat:"pdf", catLabel:"PDF", icon:"lock", kw:"pdf password protect encrypt secure lock" },
 
   // ---------- Utilities ----------
   { id:"qr", name:"QR Generator", cat:"utilities", catLabel:"Utilities", icon:"▦", kw:"qr code generator wifi vcard" },
