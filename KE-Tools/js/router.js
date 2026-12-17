@@ -514,7 +514,7 @@ KE.Router = (function(){
     const card = KE.Utils.el("div", { class:"card" });
     card.innerHTML = `
       <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
-        <div class="ke-mark" style="--size:52px;"><img src="assets/toolnest-logo.png" alt="" /></div>
+        <div class="ke-mark" style="--size:52px;"><img src="assets/toolnest-inside-logo.png" alt="" /></div>
         <div>
           <div style="font-size:18px;font-weight:800;">ToolNest</div>
           <div style="color:var(--text-3);font-size:13px;">Your everyday digital toolbox.</div>
