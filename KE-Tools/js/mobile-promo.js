@@ -1,31 +1,25 @@
 /* ============================================
-   ToolNest — Mobile-Only Intro Video Controller
-   Plays first on mobile (<= 640px) with voice & sound,
-   Skip button after 5s, then opens the normal app.
-   Never loads or plays on desktop/tablet (> 640px).
+   ToolNest — Mobile-Only About Promo Video
+   Shown only in About section on mobile (<= 640px).
+   Plays with voice & sound when "Watch Video" is clicked.
+   Never loads or shows on desktop/tablet (> 640px).
    ============================================ */
 (function () {
   const MOBILE_QUERY = "(max-width: 640px)";
   const VIDEO_SRC = "assets/toolnest-mobile-promo.mp4";
-  const SEEN_KEY = "toolnest-mobile-intro-seen";
-  const SKIP_DELAY_SEC = 5;
 
   function isMobileViewport() {
     return window.matchMedia && window.matchMedia(MOBILE_QUERY).matches;
   }
 
-  function initMobileIntro() {
+  function openVideoModal() {
     if (!isMobileViewport()) return;
-
-    try {
-      if (sessionStorage.getItem(SEEN_KEY) === "1") return;
-    } catch (_) {}
 
     const overlay = document.createElement("div");
     overlay.className = "mobile-promo-intro";
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-label", "ToolNest Intro Video");
+    overlay.setAttribute("aria-label", "ToolNest Explainer Video");
 
     const stage = document.createElement("div");
     stage.className = "mobile-promo-stage";
@@ -36,10 +30,10 @@
     video.muted = false;
     video.defaultMuted = false;
     video.volume = 1;
-    video.autoplay = true;
     video.playsInline = true;
     video.setAttribute("playsinline", "");
     video.setAttribute("webkit-playsinline", "");
+    video.controls = true;
     video.preload = "auto";
     video.poster = "assets/toolnest-logo.png";
 
@@ -47,97 +41,56 @@
     topBar.className = "mobile-promo-top-bar";
     topBar.style.justifyContent = "flex-end";
 
-    const countdownEl = document.createElement("span");
-    countdownEl.className = "mobile-promo-countdown";
-    countdownEl.textContent = `Skip in ${SKIP_DELAY_SEC}s`;
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "mobile-promo-btn mobile-promo-skip";
+    closeBtn.textContent = "Close ✕";
 
-    const skipBtn = document.createElement("button");
-    skipBtn.type = "button";
-    skipBtn.className = "mobile-promo-btn mobile-promo-skip is-hidden";
-    skipBtn.textContent = "Skip ›";
-
-    topBar.appendChild(countdownEl);
-    topBar.appendChild(skipBtn);
-
-    const playTapOverlay = document.createElement("button");
-    playTapOverlay.type = "button";
-    playTapOverlay.className = "mobile-promo-tap-play is-hidden";
-    playTapOverlay.textContent = "▶ Tap to Play";
-
+    topBar.appendChild(closeBtn);
     stage.appendChild(video);
     stage.appendChild(topBar);
-    stage.appendChild(playTapOverlay);
     overlay.appendChild(stage);
     document.body.appendChild(overlay);
 
     let closed = false;
-    let skipUnlocked = false;
-    let elapsed = 0;
-
-    function closeIntro() {
+    function closeModal() {
       if (closed) return;
       closed = true;
-      clearInterval(timer);
-      try {
-        sessionStorage.setItem(SEEN_KEY, "1");
-      } catch (_) {}
       video.pause();
       overlay.classList.add("is-closing");
       setTimeout(() => {
         if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-      }, 360);
+      }, 300);
     }
 
-    function unlockSkip() {
-      if (skipUnlocked) return;
-      skipUnlocked = true;
-      countdownEl.style.display = "none";
-      skipBtn.classList.remove("is-hidden");
-    }
+    closeBtn.addEventListener("click", closeModal);
+    video.addEventListener("ended", closeModal);
 
-    const timer = setInterval(() => {
-      if (!isMobileViewport()) {
-        closeIntro();
-        return;
-      }
-      elapsed += 1;
-      const remaining = Math.max(0, SKIP_DELAY_SEC - elapsed);
-      if (remaining > 0) {
-        countdownEl.textContent = `Skip in ${remaining}s`;
-      } else {
-        unlockSkip();
-      }
-    }, 1000);
-
-    video.addEventListener("timeupdate", () => {
-      if (video.currentTime >= SKIP_DELAY_SEC) {
-        unlockSkip();
-      }
-    });
-
-    video.addEventListener("ended", closeIntro);
-    video.addEventListener("error", closeIntro);
-    skipBtn.addEventListener("click", closeIntro);
-
-    playTapOverlay.addEventListener("click", () => {
-      video.muted = false;
-      video.play().then(() => {
-        playTapOverlay.classList.add("is-hidden");
-      }).catch(() => {});
-    });
-
-    const playPromise = video.play();
-    if (playPromise && typeof playPromise.catch === "function") {
-      playPromise.catch(() => {
-        // Mobile browser blocked unmuted autoplay before gesture: show clean tap-to-play button
-        playTapOverlay.classList.remove("is-hidden");
-      });
-    }
+    // Triggered directly by user click on "Watch Video", so unmuted playback starts immediately
+    video.play().catch(() => {});
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initMobileIntro);
-  } else {
-    initMobileIntro();
+  function mountAbout(container) {
+    if (!container || !isMobileViewport()) return;
+
+    const card = document.createElement("div");
+    card.className = "card mobile-promo-about-card";
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:16px;font-weight:700;color:var(--text-1);">ToolNest Explainer Video</div>
+          <div style="font-size:13px;color:var(--text-3);margin-top:4px;">Watch a 1-minute mobile tour of all 180+ tools.</div>
+        </div>
+        <button type="button" class="btn btn-accent" id="about-watch-video">▶ Watch Video</button>
+      </div>
+    `;
+    card.querySelector("#about-watch-video").addEventListener("click", openVideoModal);
+    container.appendChild(card);
   }
+
+  window.KE = window.KE || {};
+  window.KE.MobilePromo = {
+    mountAbout,
+    open: openVideoModal,
+  };
 })();

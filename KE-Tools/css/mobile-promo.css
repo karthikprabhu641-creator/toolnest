@@ -4,11 +4,17 @@
    Strictly hidden and never loaded on desktop/tablet (> 640px).
    ============================================ */
 
-.mobile-promo-intro {
+.mobile-promo-intro,
+.mobile-promo-about-card {
   display: none !important;
 }
 
 @media (max-width: 640px) {
+  .mobile-promo-about-card {
+    display: block !important;
+    margin-top: 16px;
+  }
+
   .mobile-promo-intro {
     display: flex !important;
     flex-direction: column;
@@ -130,7 +136,8 @@
 }
 
 @media (min-width: 641px) {
-  .mobile-promo-intro {
+  .mobile-promo-intro,
+  .mobile-promo-about-card {
     display: none !important;
     visibility: hidden !important;
     pointer-events: none !important;

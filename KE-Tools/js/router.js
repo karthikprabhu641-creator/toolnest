@@ -536,6 +536,9 @@ KE.Router = (function(){
       </p>
       <p style="color:var(--cyan);font-size:15px;font-weight:700;margin-top:22px;">One place. Many tools. Zero clutter.</p>`;
     container.appendChild(card);
+    if(window.KE && window.KE.MobilePromo){
+      window.KE.MobilePromo.mountAbout(container);
+    }
     const reminders = KE.Utils.el("div");
     container.appendChild(reminders);
     KE.Reminders.mountSettings(reminders);
