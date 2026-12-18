@@ -79,6 +79,54 @@ KE.Utils = (function(){
     return null;
   }
 
+  function shareMimeType(filename, blob){
+    const blobType = String(blob && blob.type || "").split(";")[0].trim();
+    if(blobType) return blobType;
+    const extension = String(filename || "").toLowerCase().split(".").pop();
+    const types = {
+      pdf:"application/pdf", png:"image/png", jpg:"image/jpeg", jpeg:"image/jpeg",
+      webp:"image/webp", gif:"image/gif", svg:"image/svg+xml",
+      txt:"text/plain", csv:"text/csv", json:"application/json",
+    };
+    return types[extension] || "application/octet-stream";
+  }
+
+  async function shareBlob(filename, blob){
+    if(typeof navigator.share !== "function"){
+      throw new Error("File sharing is not supported in this browser. Download the file and share it from your device.");
+    }
+    if(typeof File !== "function"){
+      throw new Error("This browser cannot prepare a file for sharing. Download the file and share it from your device.");
+    }
+    const file = new File([blob], filename, {type:shareMimeType(filename, blob)});
+    if(typeof navigator.canShare === "function" && !navigator.canShare({files:[file]})){
+      throw new Error("This browser cannot share this file type. Download it and share it from your device.");
+    }
+    await navigator.share({files:[file], title:filename, text:"Created with ToolNest"});
+  }
+
+  function createShareButton(filename, blob, onShared){
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-secondary";
+    button.textContent = "Share file";
+    button.setAttribute("aria-label", `Share ${filename}`);
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try{
+        await shareBlob(filename, blob);
+        if(onShared) onShared();
+      }catch(error){
+        if(!error || error.name !== "AbortError"){
+          toast(error.message || "Could not share this output.", "error");
+        }
+      }finally{
+        button.disabled = false;
+      }
+    });
+    return button;
+  }
+
   function saveBlob(filename, blob){
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -90,7 +138,7 @@ KE.Utils = (function(){
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
 
-  function previewBlob(filename, blob, kind){
+  function previewBlob(filename, blob, kind, options){
     const url = URL.createObjectURL(blob);
     const dialog = document.createElement("dialog");
     dialog.className = "media-preview-dialog";
@@ -153,7 +201,11 @@ KE.Utils = (function(){
     downloadButton.type = "button";
     downloadButton.className = "btn btn-accent";
     downloadButton.textContent = "Download file";
-    actions.append(details, downloadButton);
+    actions.append(details);
+    if(!options || options.includeShare !== false){
+      actions.append(createShareButton(filename, blob, closePreview));
+    }
+    actions.append(downloadButton);
     layout.append(header, stage, actions);
     dialog.appendChild(layout);
 
@@ -187,10 +239,85 @@ KE.Utils = (function(){
     downloadButton.focus();
   }
 
+  function outputActionsBlob(filename, blob, options){
+    const dialog = document.createElement("dialog");
+    dialog.className = "media-preview-dialog";
+    dialog.setAttribute("aria-labelledby", "media-preview-title");
+    const layout = document.createElement("div");
+    layout.className = "media-preview-layout";
+    const header = document.createElement("header");
+    header.className = "media-preview-header";
+    const heading = document.createElement("h2");
+    heading.id = "media-preview-title";
+    heading.textContent = "Output ready";
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "btn btn-secondary";
+    closeButton.textContent = "Close";
+    closeButton.setAttribute("aria-label", "Close output actions");
+    header.append(heading, closeButton);
+
+    const stage = document.createElement("div");
+    stage.className = "media-preview-stage";
+    const message = document.createElement("p");
+    message.className = "media-preview-message";
+    message.textContent = "Share this file with a supported app or download it to your device.";
+    stage.appendChild(message);
+
+    const actions = document.createElement("footer");
+    actions.className = "media-preview-actions";
+    const details = document.createElement("div");
+    details.className = "media-preview-details";
+    details.textContent = `${filename} · ${formatBytes(blob.size)}`;
+    const downloadButton = document.createElement("button");
+    downloadButton.type = "button";
+    downloadButton.className = "btn btn-accent";
+    downloadButton.textContent = "Download file";
+    actions.append(details);
+
+    let released = false;
+    function release(){
+      if(released) return;
+      released = true;
+      dialog.remove();
+    }
+    function closeDialog(){
+      if(typeof dialog.close === "function") dialog.close();
+      else{
+        dialog.removeAttribute("open");
+        release();
+      }
+    }
+    if(!options || options.includeShare !== false){
+      actions.append(createShareButton(filename, blob, closeDialog));
+    }
+    actions.append(downloadButton);
+    layout.append(header, stage, actions);
+    dialog.appendChild(layout);
+    closeButton.addEventListener("click", closeDialog);
+    downloadButton.addEventListener("click", () => {
+      saveBlob(filename, blob);
+      closeDialog();
+    });
+    dialog.addEventListener("close", release, {once:true});
+    document.body.appendChild(dialog);
+    if(typeof dialog.showModal === "function") dialog.showModal();
+    else{
+      dialog.classList.add("media-preview-dialog-fallback");
+      dialog.setAttribute("open", "");
+    }
+    downloadButton.focus();
+  }
+
   function downloadBlob(filename, blob, options){
-    const kind = options && options.preview === false ? null : mediaPreviewKind(filename, blob);
-    if(kind) previewBlob(filename, blob, kind);
-    else saveBlob(filename, blob);
+    const settings = options || {};
+    if(settings.immediate === true){
+      saveBlob(filename, blob);
+      return;
+    }
+    const kind = settings.preview === false ? null : mediaPreviewKind(filename, blob);
+    if(kind) previewBlob(filename, blob, kind, {includeShare:settings.hideShare !== true});
+    else outputActionsBlob(filename, blob, {includeShare:settings.hideShare !== true});
   }
 
   function readFileAsText(file){
@@ -319,7 +446,7 @@ KE.Utils = (function(){
   }
 
   return {
-    escapeHtml, formatBytes, debounce, pad, uid, copyToClipboard,
+    escapeHtml, formatBytes, debounce, pad, uid, copyToClipboard, shareBlob, createShareButton,
     downloadText, downloadBlob, readFileAsText, readFileAsDataURL,
     readFileAsArrayBuffer, loadImage, el, toast, clamp, isValidNumber,
     parsePageRange, renderPdfThumbnails, mediaPreviewKind

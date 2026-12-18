@@ -70,6 +70,6 @@ KE.registerTool("pdf-to-images", function(container){
 
   container.querySelector("#pi-download-all").addEventListener("click", () => {
     if(renderedBlobs.length === 0){ KE.Utils.toast("Render the pages first.", "error"); return; }
-    renderedBlobs.forEach((r, i) => setTimeout(() => KE.Utils.downloadBlob(r.name, r.blob, {preview:false}), i * 200));
+    renderedBlobs.forEach((r, i) => setTimeout(() => KE.Utils.downloadBlob(r.name, r.blob, {preview:false, immediate:true}), i * 200));
   });
 });

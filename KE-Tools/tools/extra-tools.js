@@ -507,7 +507,9 @@ window.KE = window.KE || {};
             const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
             for(let i=0;i<pixels.data.length;i+=4){const gray=.299*pixels.data[i]+.587*pixels.data[i+1]+.114*pixels.data[i+2];pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=gray;}
             ctx.putImageData(pixels,0,0);
-            const link=document.createElement("a");link.download="grayscale.png";link.href=canvas.toDataURL("image/png");link.textContent="Download grayscale PNG";output.replaceChildren(canvas,link);
+            const link=document.createElement("button");link.type="button";link.className="btn btn-secondary";link.textContent="Preview & share grayscale PNG";
+            link.addEventListener("click",()=>canvas.toBlob(blob=>{if(blob)U.downloadBlob("grayscale.png",blob);else U.toast("Could not export grayscale PNG.","error");},"image/png"));
+            output.replaceChildren(canvas,link);
             canvas.style.maxWidth="100%";canvas.style.height="auto";return;
           }
           if(mode==="palette"){
@@ -521,7 +523,9 @@ window.KE = window.KE || {};
             const icon=document.createElement("canvas");icon.width=icon.height=64;const ictx=icon.getContext("2d");
             const size=Math.min(image.naturalWidth,image.naturalHeight),sx=(image.naturalWidth-size)/2,sy=(image.naturalHeight-size)/2;
             ictx.drawImage(image,sx,sy,size,size,0,0,64,64);
-            const link=document.createElement("a");link.download="favicon.png";link.href=icon.toDataURL("image/png");link.textContent="Download 64×64 favicon";output.replaceChildren(icon,link);icon.style.width="64px";icon.style.height="64px";
+            const link=document.createElement("button");link.type="button";link.className="btn btn-secondary";link.textContent="Preview & share 64×64 favicon";
+            link.addEventListener("click",()=>icon.toBlob(blob=>{if(blob)U.downloadBlob("favicon.png",blob);else U.toast("Could not export favicon PNG.","error");},"image/png"));
+            output.replaceChildren(icon,link);icon.style.width="64px";icon.style.height="64px";
           }
         };
         image.onerror=()=>U.toast("Could not read that image file.","error");

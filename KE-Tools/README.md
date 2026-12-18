@@ -136,6 +136,8 @@ For exact positioning, choose a preview page from the selected range and click
 the desired area; that relative position is applied to every numbered page.
 PDF outputs can be previewed in-app before downloading. Image, audio and video
 tools show processed previews or playback controls alongside their results.
+Generated files include a Share file action on browsers that support native
+file sharing; otherwise, download the file and share it from your device.
 
 Audio tools use native browser audio APIs and process uploaded files locally.
 The browser must support the uploaded format to decode it. Opus export depends

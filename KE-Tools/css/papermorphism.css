@@ -525,15 +525,21 @@ table.data-table th,table.data-table td{ border-bottom:2px dotted var(--border-s
 }
 
 @media (max-width:640px){
-  .topbar{ padding:0 10px; }
+  .topbar{
+    padding-left:max(10px,env(safe-area-inset-left));
+    padding-right:max(10px,env(safe-area-inset-right));
+  }
   .topbar .brand span{ font-size:14px; }
-  main#main-content{ padding:18px 12px 88px; }
+  main#main-content{
+    padding:18px max(12px,env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  }
   .page-head h1{ font-size:23px; }
   .tool-grid{ gap:10px; }
   .tool-card{ min-height:128px; padding:13px 12px; box-shadow:4px 5px 0 var(--border-soft); }
   .auth-card{ padding:28px 20px 24px; box-shadow:7px 8px 0 var(--border-soft); }
-  .section-title{ transform:none; }
-  .toast-stack{ left:12px; right:12px; bottom:76px; }
+  .section-title{ transform:none; min-width:min(100%,220px); max-width:100%; gap:8px; }
+  .section-title .count{ flex:0 0 auto; margin-left:auto; text-align:right; }
+  .toast-stack{ left:12px; right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); }
   .toast{ min-width:0;width:100%; }
   .modal-overlay{ padding:8vh 10px 10px; }
 }

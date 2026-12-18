@@ -73,9 +73,14 @@ window.KE = window.KE || {};
     status.replaceChildren();
     const panel = U.el("div", {class:"result-panel"});
     panel.appendChild(U.el("div", {class:"helper-text"}, detail));
-    const button = U.el("button", {type:"button", class:"btn btn-accent"}, `Preview & download ${filename}`);
-    button.addEventListener("click", () => U.downloadBlob(filename, blob));
-    panel.appendChild(button);
+    const previewButton = U.el("button", {type:"button", class:"btn btn-accent"}, `Preview & download ${filename}`);
+    previewButton.addEventListener("click", () => U.downloadBlob(filename, blob, {hideShare:true}));
+    panel.append(
+      U.el("div", {class:"btn-row"}, [
+        previewButton,
+        U.createShareButton(filename, blob),
+      ])
+    );
     status.appendChild(panel);
   }
 

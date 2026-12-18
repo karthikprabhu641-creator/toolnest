@@ -6,8 +6,9 @@ const vm = require("node:vm");
 
 const KE = {};
 const window = {KE};
+const navigator = {};
 const source = fs.readFileSync(path.join(__dirname, "../js/utils.js"), "utf8");
-vm.runInNewContext(source, {window, KE, document:{}, navigator:{}, Blob, URL, Intl, Math, Number, String});
+vm.runInNewContext(source, {window, KE, document:{}, navigator, Blob, File:require("node:buffer").File, URL, Intl, Math, Number, String});
 
 test("parses PDF page ranges without accepting out-of-bounds pages", () => {
   const utils = window.KE.Utils;
@@ -15,4 +16,24 @@ test("parses PDF page ranges without accepting out-of-bounds pages", () => {
   assert.throws(() => utils.parsePageRange("1-999999999", 10), /out of range/);
   assert.throws(() => utils.parsePageRange("0", 10), /out of range/);
   assert.throws(() => utils.parsePageRange("1", 0), /no pages/);
+});
+
+test("shares generated output files when the browser supports file sharing", async () => {
+  const utils = window.KE.Utils;
+  let shared;
+  navigator.canShare = ({files}) => files.length === 1 && files[0].type === "application/pdf";
+  navigator.share = async data => { shared = data; };
+
+  await utils.shareBlob("edited.pdf", new Blob(["pdf"], {type:"application/pdf"}));
+
+  assert.equal(shared.title, "edited.pdf");
+  assert.equal(shared.files[0].name, "edited.pdf");
+  assert.equal(shared.files[0].type, "application/pdf");
+  assert.equal(shared.text, "Created with ToolNest");
+
+  navigator.canShare = () => false;
+  await assert.rejects(
+    utils.shareBlob("edited.pdf", new Blob(["pdf"], {type:"application/pdf"})),
+    /cannot share this file type/,
+  );
 });
