@@ -120,27 +120,95 @@ window.KE = window.KE || {};
   KE.registerTool('invoice',function(container){let rows=[{desc:'Service',qty:1,rate:1000}];container.innerHTML=`<div class="form-row"><div class="form-group"><label>Invoice number</label><input id="inv-no" value="INV-001"></div><div class="form-group"><label>Date</label><input id="inv-date" type="date"></div><div class="form-group"><label>Tax (%)</label><input id="inv-tax" type="number" value="18" min="0" step="any"></div></div><div class="form-row"><div class="form-group"><label>From</label><input id="inv-from" placeholder="Your name / business"></div><div class="form-group"><label>Bill to</label><input id="inv-to" placeholder="Customer name"></div></div><div id="inv-rows"></div><div style="margin-top:12px">${button('inv-add','Add item','btn-secondary')} ${button('inv-print','Print / Save PDF')}</div><div id="inv-out" class="result-panel"></div>`;container.querySelector('#inv-date').value=new Date().toISOString().slice(0,10);function render(){container.querySelector('#inv-rows').innerHTML=rows.map((r,i)=>`<div class="form-row" data-i="${i}"><div class="form-group"><label>Description</label><input class="ir-desc" value="${esc(r.desc)}"></div><div class="form-group"><label>Qty</label><input class="ir-qty" type="number" min="0" step="any" value="${r.qty}"></div><div class="form-group"><label>Rate</label><input class="ir-rate" type="number" min="0" step="any" value="${r.rate}"></div></div>`).join('');container.querySelectorAll('[data-i]').forEach(el=>el.querySelectorAll('input').forEach(inp=>inp.oninput=()=>{const i=+el.dataset.i;rows[i].desc=el.querySelector('.ir-desc').value;rows[i].qty=num(el.querySelector('.ir-qty').value);rows[i].rate=num(el.querySelector('.ir-rate').value);update()}));update()}function update(){const sub=rows.reduce((a,r)=>a+r.qty*r.rate,0),tax=sub*num(container.querySelector('#inv-tax').value)/100,total=sub+tax;container.querySelector('#inv-out').innerHTML=`<div style="text-align:center;font-size:22px;font-weight:850;margin-bottom:18px">INVOICE ${esc(container.querySelector('#inv-no').value)}</div><div class="result-row"><span>${esc(container.querySelector('#inv-from').value||'From')}</span><span>${esc(container.querySelector('#inv-to').value||'Bill to')}</span></div><table class="data-table"><thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.desc)}</td><td>${r.qty}</td><td>${fmt(r.rate)}</td><td>${fmt(r.qty*r.rate)}</td></tr>`).join('')}</tbody></table><div class="result-row"><span class="rlabel">Subtotal</span><b>${fmt(sub)}</b></div><div class="result-row"><span class="rlabel">Tax</span><b>${fmt(tax)}</b></div><div class="result-row"><span><b>Total</b></span><b>${fmt(total)}</b></div>`}container.querySelector('#inv-add').onclick=()=>{rows.push({desc:'New item',qty:1,rate:0});render()};container.querySelector('#inv-print').onclick=()=>window.print();container.querySelectorAll('#inv-no,#inv-date,#inv-tax,#inv-from,#inv-to').forEach(x=>x.addEventListener('input',update));render();});
 
   KE.registerTool('tic-tac-toe',function(container){
-    let board=Array(9).fill(''),turn='X',over=false,outcome='';
-    container.innerHTML=`<div id="ttt-status" role="status" aria-live="polite" style="text-align:center;font-weight:800;margin-bottom:14px"></div><div id="ttt-board" style="display:grid;grid-template-columns:repeat(3,minmax(70px,110px));gap:8px;justify-content:center"></div><div style="text-align:center;margin-top:14px">${button('ttt-reset','Reset','btn-secondary')}</div>`;
+    let board=Array(9).fill(''),turn='X',over=false,outcome='',mode='two-player',thinking=false,botTimer=0;
+    container.innerHTML=`<div class="form-group"><label for="ttt-mode">Game mode</label><select id="ttt-mode"><option value="two-player">Two players</option><option value="bot">Play against bot</option></select></div><div id="ttt-status" role="status" aria-live="polite" style="text-align:center;font-weight:800;margin-bottom:14px"></div><div id="ttt-board" style="display:grid;grid-template-columns:repeat(3,minmax(70px,110px));gap:8px;justify-content:center"></div><div style="text-align:center;margin-top:14px">${button('ttt-reset','Reset','btn-secondary')}</div>`;
+    const boardEl=container.querySelector('#ttt-board'),status=container.querySelector('#ttt-status'),modeSelect=container.querySelector('#ttt-mode');
     function win(){return [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].find(([a,b,c])=>board[a]&&board[a]===board[b]&&board[a]===board[c]);}
+    function result(){if(win())return `${board[win()[0]]} WINS!`;return board.every(Boolean)?'DRAW!':'';}
+    function minimax(player){
+      const state=result();
+      if(state==='O WINS!')return 10;
+      if(state==='X WINS!')return -10;
+      if(state==='DRAW!')return 0;
+      let best=player==='O'?-Infinity:Infinity;
+      for(let i=0;i<board.length;i++){
+        if(board[i])continue;
+        board[i]=player;
+        const score=minimax(player==='O'?'X':'O');
+        board[i]='';
+        best=player==='O'?Math.max(best,score):Math.min(best,score);
+      }
+      return best;
+    }
+    function chooseBotMove(){
+      const moves=[];
+      let best=-Infinity;
+      for(let i=0;i<board.length;i++){
+        if(board[i])continue;
+        board[i]='O';
+        const score=minimax('X');
+        board[i]='';
+        if(score>best){best=score;moves.length=0;}
+        if(score===best)moves.push(i);
+      }
+      return moves[Math.floor(Math.random()*moves.length)];
+    }
     function render(){
-      container.querySelector('#ttt-board').innerHTML=board.map((v,i)=>`<button data-i="${i}" type="button" style="aspect-ratio:1;border:1px solid var(--border);background:var(--bg-2);border-radius:12px;font-size:34px;font-weight:850;color:var(--text-1)">${v}</button>`).join('');
-      const status=container.querySelector('#ttt-status');
+      boardEl.innerHTML=board.map((v,i)=>`<button data-i="${i}" type="button" ${over||thinking||mode==='bot'&&turn==='O'?'disabled':''} style="aspect-ratio:1;border:1px solid var(--border);background:var(--bg-2);border-radius:12px;font-size:34px;font-weight:850;color:var(--text-1)">${v}</button>`).join('');
       status.textContent=over?outcome:`Turn: ${turn}`;
       status.classList.toggle('game-end-message',over);
-      container.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
+      boardEl.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
         const i=+b.dataset.i;
-        if(over||board[i])return;
+        if(over||thinking||board[i])return;
         board[i]=turn;
-        if(win()){over=true;outcome=`${turn} WINS!`;}
-        else if(board.every(Boolean)){over=true;outcome='DRAW!';}
+        outcome=result();
+        if(outcome)over=true;
         else turn=turn==='X'?'O':'X';
+        if(!over&&mode==='bot'&&turn==='O'){
+          thinking=true;
+          render();
+          botTimer=setTimeout(()=>{
+            botTimer=0;
+            const move=chooseBotMove();
+            if(move!==undefined)board[move]='O';
+            outcome=result();
+            if(outcome)over=true;
+            else turn='X';
+            thinking=false;
+            render();
+          },280);
+          return;
+        }
         render();
       });
     }
-    container.querySelector('#ttt-reset').onclick=()=>{board=Array(9).fill('');turn='X';over=false;outcome='';render();};
+    function reset(){clearTimeout(botTimer);botTimer=0;board=Array(9).fill('');turn='X';over=false;thinking=false;outcome='';render();}
+    modeSelect.onchange=()=>{mode=modeSelect.value;reset();};
+    container.querySelector('#ttt-reset').onclick=reset;
+    container._cleanup=()=>clearTimeout(botTimer);
     render();
   });
 
-  KE.registerTool('coin-toss',function(container){container.innerHTML=`<div style="text-align:center">${button('coin-flip','Flip coin')}<div id="coin-out" style="font-size:56px;font-weight:900;padding:40px 0"></div><div id="coin-stats" class="helper-text"></div></div>`;let h=0,t=0;container.querySelector('#coin-flip').onclick=()=>{const head=Math.random()<.5;head?h++:t++;const out=container.querySelector('#coin-out');out.animate([{transform:'rotateY(0deg) scale(.7)'},{transform:'rotateY(720deg) scale(1.05)'},{transform:'rotateY(1080deg) scale(1)'}],{duration:650,easing:'cubic-bezier(.2,.8,.2,1)'});out.textContent=head?'HEADS':'TAILS';container.querySelector('#coin-stats').textContent=`Heads: ${h} · Tails: ${t}`};container.querySelector('#coin-flip').click()});
+  KE.registerTool('coin-toss',function(container){
+    container.innerHTML=`<div style="text-align:center">${button('coin-flip','Flip coin')}<button id="coin-bot" class="btn btn-secondary" type="button" aria-pressed="false">Bot mode: Off</button><div id="coin-out" style="font-size:56px;font-weight:900;padding:40px 0"></div><div id="coin-stats" class="helper-text" role="status" aria-live="polite"></div></div>`;
+    let h=0,t=0,botTimer=0,botMode=false;
+    const flipButton=container.querySelector('#coin-flip'),botButton=container.querySelector('#coin-bot');
+    function flip(){
+      const head=Math.random()<.5;head?h++:t++;
+      const out=container.querySelector('#coin-out');
+      out.animate([{transform:'rotateY(0deg) scale(.7)'},{transform:'rotateY(720deg) scale(1.05)'},{transform:'rotateY(1080deg) scale(1)'}],{duration:650,easing:'cubic-bezier(.2,.8,.2,1)'});
+      out.textContent=head?'HEADS':'TAILS';
+      container.querySelector('#coin-stats').textContent=`Heads: ${h} · Tails: ${t}`;
+    }
+    function stopBot(){clearInterval(botTimer);botTimer=0;botMode=false;botButton.textContent='Bot mode: Off';botButton.setAttribute('aria-pressed','false');flipButton.disabled=false;}
+    flipButton.onclick=flip;
+    botButton.onclick=()=>{
+      if(botMode){stopBot();return;}
+      botMode=true;botButton.textContent='Stop bot mode';botButton.setAttribute('aria-pressed','true');
+      flipButton.disabled=true;
+      flip();botTimer=setInterval(flip,1000);
+    };
+    flipButton.click();
+    container._cleanup=stopBot;
+  });
 })();

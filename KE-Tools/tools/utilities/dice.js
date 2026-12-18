@@ -10,6 +10,7 @@ KE.registerTool("dice", function(container){
       <div class="dice-controls">
         <div class="dice-result" id="dice-result">Ready to roll</div>
         <button id="dice-roll" class="btn btn-accent dice-roll-button" type="button">Roll dice</button>
+        <button id="dice-bot" class="btn btn-secondary" type="button" aria-pressed="false">Bot mode: Off</button>
       </div>
     </div>
   `;
@@ -17,10 +18,12 @@ KE.registerTool("dice", function(container){
   const stage = container.querySelector("#dice-stage");
   const result = container.querySelector("#dice-result");
   const rollButton = container.querySelector("#dice-roll");
+  const botButton = container.querySelector("#dice-bot");
   let cleanup = () => {};
 
   if(typeof THREE === "undefined"){
     stage.innerHTML = `<div class="dice-error">3D engine failed to load. Check your internet connection and retry.</div>`;
+    botButton.disabled = true;
     return;
   }
 
@@ -101,6 +104,8 @@ KE.registerTool("dice", function(container){
 
   let animationFrame = 0;
   let rolling = false;
+  let botMode = false;
+  let botTimer = 0;
   let rollStart = 0;
   let targetRotation = [0,0,0];
   let audioContext = null;
@@ -157,6 +162,21 @@ KE.registerTool("dice", function(container){
     animate(rollStart);
   }
 
+  function rollAutomatically(){
+    if(!botMode || rolling) return;
+    rollButton.dataset.pendingValue = String(Math.floor(Math.random()*6)+1);
+    roll();
+  }
+
+  function stopBot(){
+    clearTimeout(botTimer);
+    botTimer = 0;
+    botMode = false;
+    botButton.textContent = "Bot mode: Off";
+    botButton.setAttribute("aria-pressed","false");
+    if(!rolling) rollButton.disabled = false;
+  }
+
   function animate(now){
     const elapsed = now - rollStart;
     const duration = 1050;
@@ -172,11 +192,12 @@ KE.registerTool("dice", function(container){
       dice.position.y = 0;
       dice.position.x = 0;
       rolling = false;
-      rollButton.disabled = false;
-      rollButton.textContent = "Roll again";
+      rollButton.disabled = botMode;
+      rollButton.textContent = botMode ? "Bot is rolling..." : "Roll again";
       const displayed = getTopFace();
       result.innerHTML = `<span class="dice-value">${displayed}</span><span class="dice-label">You rolled</span>`;
       renderer.render(scene,camera);
+      if(botMode) botTimer = setTimeout(rollAutomatically,650);
       return;
     }
     renderer.render(scene,camera);
@@ -189,9 +210,17 @@ KE.registerTool("dice", function(container){
   }
 
   rollButton.onclick = () => {
+    if(botMode) return;
     const value = Math.floor(Math.random()*6)+1;
     rollButton.dataset.pendingValue = String(value);
     roll();
+  };
+  botButton.onclick = () => {
+    if(botMode){stopBot();rollButton.textContent="Roll again";return;}
+    botMode = true;
+    botButton.textContent = "Stop bot mode";
+    botButton.setAttribute("aria-pressed","true");
+    rollAutomatically();
   };
 
   const resizeObserver = new ResizeObserver(resize);
@@ -201,6 +230,7 @@ KE.registerTool("dice", function(container){
   renderer.render(scene,camera);
 
   cleanup = () => {
+    stopBot();
     if(animationFrame) cancelAnimationFrame(animationFrame);
     resizeObserver.disconnect();
     renderer.dispose();
