@@ -1,0 +1,16 @@
+{
+  "name": "toolnest-mobile-promo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ToolNest 30-second mobile-only 2D paper-cut explainer video built with React and Remotion",
+  "scripts": {
+    "studio": "remotion studio src/index.js",
+    "render": "remotion render src/index.js ToolNestMobilePromo ../KE-Tools/assets/toolnest-mobile-promo.mp4 --codec=h264 --pixel-format=yuv420p"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.234",
+    "@remotion/cli": "^4.0.234"
+  }
+}

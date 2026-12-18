@@ -38,7 +38,9 @@
 .bottom-nav .bn-item.active{ color:var(--cyan); }
 
 @media (max-width: 640px){
-  .tool-grid{ grid-template-columns:repeat(2,1fr); }
+  main#main-content{ overflow-x:hidden; }
+  .tool-grid{ grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  .tool-card{ min-width:0; overflow-wrap:anywhere; }
   .preview-compare{ grid-template-columns:1fr; }
   .form-row{ gap:12px; }
   .stopwatch-display, .timer-display{ font-size:38px; }
