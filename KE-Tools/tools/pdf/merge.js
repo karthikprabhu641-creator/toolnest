@@ -84,7 +84,7 @@ KE.registerTool("merge", function(container){
       const outBytes = await merged.save();
       const blob = new Blob([outBytes], { type:"application/pdf" });
       statusBox.innerHTML = `<div class="result-panel"><div class="result-row"><span class="rlabel">Merged file</span><span class="rval">${merged.getPageCount()} pages · ${KE.Utils.formatBytes(blob.size)}</span></div></div>
-        <div class="btn-row"><button class="btn btn-accent" id="mg-download">Download merged.pdf</button></div>`;
+        <div class="btn-row"><button class="btn btn-accent" id="mg-download">Preview &amp; download merged.pdf</button></div>`;
       statusBox.querySelector("#mg-download").addEventListener("click", () => KE.Utils.downloadBlob("merged.pdf", blob));
     }catch(e){
       statusBox.innerHTML = `<div class="code-output error-text">Could not merge these PDFs: ${KE.Utils.escapeHtml(e.message)}</div>`;

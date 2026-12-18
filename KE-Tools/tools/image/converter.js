@@ -68,6 +68,6 @@ KE.registerTool("converter", function(container){
   container.querySelector("#cv-download").addEventListener("click", () => {
     if(!convertedBlob){ KE.Utils.toast("Choose an image first.", "error"); return; }
     const ext = formatSelect.value.split("/")[1].replace("jpeg","jpg");
-    KE.Utils.downloadBlob(`converted.${ext}`, convertedBlob);
+    KE.Utils.downloadBlob(`converted.${ext}`, convertedBlob, {preview:false});
   });
 });

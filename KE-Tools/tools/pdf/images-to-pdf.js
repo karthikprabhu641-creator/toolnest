@@ -112,7 +112,7 @@ KE.registerTool("images-to-pdf", function(container){
       const outBytes = await doc.save();
       const blob = new Blob([outBytes], { type:"application/pdf" });
       statusBox.innerHTML = `<div class="result-panel"><div class="result-row"><span class="rlabel">PDF created</span><span class="rval">${files.length} page(s) · ${KE.Utils.formatBytes(blob.size)}</span></div></div>
-        <div class="btn-row"><button class="btn btn-accent" id="ip-download">Download images.pdf</button></div>`;
+        <div class="btn-row"><button class="btn btn-accent" id="ip-download">Preview &amp; download images.pdf</button></div>`;
       statusBox.querySelector("#ip-download").addEventListener("click", () => KE.Utils.downloadBlob("images.pdf", blob));
     }catch(e){
       statusBox.innerHTML = `<div class="code-output error-text">Could not build this PDF: ${KE.Utils.escapeHtml(e.message)}</div>`;

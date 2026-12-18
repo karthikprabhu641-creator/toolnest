@@ -76,6 +76,6 @@ KE.registerTool("compressor", function(container){
   container.querySelector("#ic-download").addEventListener("click", () => {
     if(!compressedBlob){ KE.Utils.toast("Choose an image first.", "error"); return; }
     const ext = formatSelect.value.split("/")[1].replace("jpeg","jpg");
-    KE.Utils.downloadBlob(`compressed.${ext}`, compressedBlob);
+    KE.Utils.downloadBlob(`compressed.${ext}`, compressedBlob, {preview:false});
   });
 });

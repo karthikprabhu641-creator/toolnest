@@ -62,10 +62,24 @@ KE.Utils = (function(){
 
   function downloadText(filename, text, mime = "text/plain"){
     const blob = new Blob([text], { type: mime });
-    downloadBlob(filename, blob);
+    downloadBlob(filename, blob, {preview:false});
   }
 
-  function downloadBlob(filename, blob){
+  function mediaPreviewKind(filename, blob){
+    const mime = String(blob && blob.type || "").split(";")[0].toLowerCase();
+    if(mime === "application/pdf") return "pdf";
+    if(mime.startsWith("image/")) return "image";
+    if(mime.startsWith("audio/")) return "audio";
+    if(mime.startsWith("video/")) return "video";
+    const extension = String(filename || "").toLowerCase().split(".").pop();
+    if(extension === "pdf") return "pdf";
+    if(["png","jpg","jpeg","webp","gif","svg","bmp","avif"].includes(extension)) return "image";
+    if(["wav","mp3","ogg","opus","m4a","aac","flac","weba"].includes(extension)) return "audio";
+    if(["mp4","webm","mov","m4v","ogv","avi","mkv"].includes(extension)) return "video";
+    return null;
+  }
+
+  function saveBlob(filename, blob){
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -74,6 +88,109 @@ KE.Utils = (function(){
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  function previewBlob(filename, blob, kind){
+    const url = URL.createObjectURL(blob);
+    const dialog = document.createElement("dialog");
+    dialog.className = "media-preview-dialog";
+    dialog.setAttribute("aria-labelledby", "media-preview-title");
+
+    const layout = document.createElement("div");
+    layout.className = "media-preview-layout";
+    const header = document.createElement("header");
+    header.className = "media-preview-header";
+    const heading = document.createElement("h2");
+    heading.id = "media-preview-title";
+    heading.textContent = "Preview before download";
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "btn btn-secondary";
+    closeButton.textContent = "Close";
+    closeButton.setAttribute("aria-label", "Close media preview");
+    header.append(heading, closeButton);
+
+    const stage = document.createElement("div");
+    stage.className = "media-preview-stage";
+    let media;
+    if(kind === "pdf"){
+      media = document.createElement("iframe");
+      media.title = `Preview of ${filename}`;
+      media.src = url;
+      const openLink = document.createElement("a");
+      openLink.href = url;
+      openLink.target = "_blank";
+      openLink.rel = "noopener";
+      openLink.className = "media-preview-open";
+      openLink.textContent = "Open PDF preview in a new tab";
+      stage.append(media, openLink);
+    }else if(kind === "image"){
+      media = document.createElement("img");
+      media.alt = `Preview of ${filename}`;
+      media.src = url;
+      stage.appendChild(media);
+    }else if(kind === "audio"){
+      media = document.createElement("audio");
+      media.controls = true;
+      media.preload = "metadata";
+      media.src = url;
+      stage.appendChild(media);
+    }else{
+      media = document.createElement("video");
+      media.controls = true;
+      media.playsInline = true;
+      media.preload = "metadata";
+      media.src = url;
+      stage.appendChild(media);
+    }
+
+    const details = document.createElement("div");
+    details.className = "media-preview-details";
+    details.textContent = `${filename} · ${formatBytes(blob.size)}`;
+    const actions = document.createElement("footer");
+    actions.className = "media-preview-actions";
+    const downloadButton = document.createElement("button");
+    downloadButton.type = "button";
+    downloadButton.className = "btn btn-accent";
+    downloadButton.textContent = "Download file";
+    actions.append(details, downloadButton);
+    layout.append(header, stage, actions);
+    dialog.appendChild(layout);
+
+    let released = false;
+    function releasePreview(){
+      if(released) return;
+      released = true;
+      if(kind === "audio" || kind === "video") media.pause();
+      URL.revokeObjectURL(url);
+      dialog.remove();
+    }
+    function closePreview(){
+      if(typeof dialog.close === "function") dialog.close();
+      else{
+        dialog.removeAttribute("open");
+        releasePreview();
+      }
+    }
+    closeButton.addEventListener("click", closePreview);
+    downloadButton.addEventListener("click", () => {
+      saveBlob(filename, blob);
+      closePreview();
+    });
+    dialog.addEventListener("close", releasePreview, {once:true});
+    document.body.appendChild(dialog);
+    if(typeof dialog.showModal === "function") dialog.showModal();
+    else{
+      dialog.classList.add("media-preview-dialog-fallback");
+      dialog.setAttribute("open", "");
+    }
+    downloadButton.focus();
+  }
+
+  function downloadBlob(filename, blob, options){
+    const kind = options && options.preview === false ? null : mediaPreviewKind(filename, blob);
+    if(kind) previewBlob(filename, blob, kind);
+    else saveBlob(filename, blob);
   }
 
   function readFileAsText(file){
@@ -205,6 +322,6 @@ KE.Utils = (function(){
     escapeHtml, formatBytes, debounce, pad, uid, copyToClipboard,
     downloadText, downloadBlob, readFileAsText, readFileAsDataURL,
     readFileAsArrayBuffer, loadImage, el, toast, clamp, isValidNumber,
-    parsePageRange, renderPdfThumbnails
+    parsePageRange, renderPdfThumbnails, mediaPreviewKind
   };
 })();

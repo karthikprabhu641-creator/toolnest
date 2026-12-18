@@ -81,7 +81,7 @@ KE.registerTool("split", function(container){
         const row = KE.Utils.el("div", { class:"file-item" }, [
           KE.Utils.el("span", { class:"fi-ico" }, "📄"),
           KE.Utils.el("span", { class:"fi-name" }, o.name),
-          KE.Utils.el("button", { class:"btn btn-sm", onclick:() => KE.Utils.downloadBlob(o.name, o.blob) }, "Download"),
+          KE.Utils.el("button", { class:"btn btn-sm", onclick:() => KE.Utils.downloadBlob(o.name, o.blob) }, "Preview & download"),
         ]);
         outBox.appendChild(row);
       });

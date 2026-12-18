@@ -58,7 +58,7 @@ KE.registerTool("pdf-to-images", function(container){
         renderedBlobs.push({ name: `page-${i}.${ext}`, blob });
         const card = KE.Utils.el("div", { class:"thumb-card" }, [
           canvas, KE.Utils.el("div", { class:"thumb-num" }, `Page ${i}`),
-          KE.Utils.el("button", { class:"btn btn-sm", style:"width:100%;margin-top:4px;", onclick:() => KE.Utils.downloadBlob(`page-${i}.${ext}`, blob) }, "Download")
+          KE.Utils.el("button", { class:"btn btn-sm", style:"width:100%;margin-top:4px;", onclick:() => KE.Utils.downloadBlob(`page-${i}.${ext}`, blob, {preview:false}) }, "Download")
         ]);
         thumbsBox.appendChild(card);
       }
@@ -70,6 +70,6 @@ KE.registerTool("pdf-to-images", function(container){
 
   container.querySelector("#pi-download-all").addEventListener("click", () => {
     if(renderedBlobs.length === 0){ KE.Utils.toast("Render the pages first.", "error"); return; }
-    renderedBlobs.forEach((r, i) => setTimeout(() => KE.Utils.downloadBlob(r.name, r.blob), i * 200));
+    renderedBlobs.forEach((r, i) => setTimeout(() => KE.Utils.downloadBlob(r.name, r.blob, {preview:false}), i * 200));
   });
 });

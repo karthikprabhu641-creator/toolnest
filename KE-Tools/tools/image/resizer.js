@@ -88,6 +88,6 @@ KE.registerTool("resizer", function(container){
 
   container.querySelector("#rs-download").addEventListener("click", () => {
     if(!outBlob){ KE.Utils.toast("Resize an image first.", "error"); return; }
-    KE.Utils.downloadBlob("resized.png", outBlob);
+    KE.Utils.downloadBlob("resized.png", outBlob, {preview:false});
   });
 });

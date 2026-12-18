@@ -616,7 +616,7 @@ KE.Router = (function(){
       "pdf-info":"View a PDF's page count and available document details.",
       "pdf-metadata":"Edit PDF title, author, subject, keywords and creator metadata.",
       "pdf-watermark":"Add a text watermark to selected pages with adjustable placement, size, rotation, opacity and color.",
-      "pdf-page-numbers":"Number all pages or a custom range with configurable position, format, font size and color.",
+      "pdf-page-numbers":"Number pages with Roman or Arabic styles, cover-page skipping, custom labels, fonts and placement.",
       "pdf-reverse-pages":"Reverse the order of pages in a PDF.",
       "quick-notes":"Write and manage private notes.",
       checklist:"Create a to-do checklist and organize tasks.",

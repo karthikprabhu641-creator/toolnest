@@ -538,6 +538,33 @@ window.KE = window.KE || {};
   function getPdf(){
     if(typeof PDFLib==="undefined")throw new Error("PDF library failed to load. Connect to the internet and retry.");
   }
+  function toRomanNumeral(number){
+    if(!Number.isSafeInteger(number)||number<1||number>3999)throw new Error("Roman numeral page numbers support values from 1 to 3,999.");
+    const values=[
+      [1000,"M"],[900,"CM"],[500,"D"],[400,"CD"],[100,"C"],[90,"XC"],
+      [50,"L"],[40,"XL"],[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"],
+    ];
+    let remaining=number,result="";
+    values.forEach(([value,symbol])=>{
+      while(remaining>=value){result+=symbol;remaining-=value;}
+    });
+    return result;
+  }
+  function formatPdfPageNumber(number,format){
+    if(format==="roman-upper")return toRomanNumeral(number);
+    if(format==="roman-lower")return toRomanNumeral(number).toLowerCase();
+    return String(number);
+  }
+  function buildPdfPageNumberLabels(selectedPages,start,options){
+    const config=options||{},pages=config.skipFirst?selectedPages.slice(1):selectedPages,total=pages.length;
+    return pages.map((pageIndex,index)=>{
+      const number=start+index,formatted=formatPdfPageNumber(number,config.format);
+      const label=config.format==="page"?`Page ${formatted}`:
+        config.format==="page-total"?`Page ${formatted} of ${total}`:formatted;
+      return {pageIndex,number,label:`${config.prefix||""}${label}${config.suffix||""}`};
+    });
+  }
+  KE.PdfNumbering={toRomanNumeral,formatPdfPageNumber,buildLabels:buildPdfPageNumberLabels};
   function pdfTool(id,mode){
     KE.registerTool(id,function(container){
       const numberingControls=mode==="number"?`
@@ -546,13 +573,19 @@ window.KE = window.KE || {};
           <div class="form-group"><label for="${id}-range">Pages to number</label><input id="${id}-range" type="text" placeholder="All pages or 1,3-5"><div class="helper-text">Leave blank for all pages. Number selected pages consecutively from the starting number.</div></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label for="${id}-format">Number format</label><select id="${id}-format"><option value="number">1</option><option value="page">Page 1</option><option value="page-total">Page 1 of 10</option></select></div>
+          <div class="form-group"><label for="${id}-format">Number format</label><select id="${id}-format"><option value="number">1, 2, 3</option><option value="page">Page 1</option><option value="page-total">Page 1 of 10</option><option value="roman-upper">I, II, III</option><option value="roman-lower">i, ii, iii</option></select></div>
           <div class="form-group"><label for="${id}-position">Position</label><select id="${id}-position"><option value="bottom-center">Bottom center</option><option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option><option value="top-center">Top center</option><option value="top-left">Top left</option><option value="top-right">Top right</option></select></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label for="${id}-size">Font size</label><input id="${id}-size" type="number" min="6" max="36" step="1" value="11"></div>
           <div class="form-group"><label for="${id}-margin">Edge margin (pt)</label><input id="${id}-margin" type="number" min="6" max="72" step="1" value="20"></div>
           <div class="form-group"><label for="${id}-color">Text color</label><input id="${id}-color" type="color" value="#202020"></div>
+          <div class="form-group"><label for="${id}-font">Font</label><select id="${id}-font"><option value="Helvetica">Helvetica</option><option value="HelveticaBold">Helvetica Bold</option><option value="TimesRoman">Times Roman</option><option value="TimesRomanBold">Times Roman Bold</option><option value="Courier">Courier</option><option value="CourierBold">Courier Bold</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="${id}-prefix">Prefix</label><input id="${id}-prefix" type="text" maxlength="24" placeholder="Optional"></div>
+          <div class="form-group"><label for="${id}-suffix">Suffix</label><input id="${id}-suffix" type="text" maxlength="24" placeholder="Optional"></div>
+          <label class="form-group"><span><input id="${id}-skip-first" type="checkbox"> Skip first selected page (cover)</span></label>
         </div>
         <div class="helper-text" id="${id}-preview" aria-live="polite"></div>
       `:"";
@@ -579,22 +612,34 @@ window.KE = window.KE || {};
         <div class="form-group"><label for="${id}-file">Choose a PDF</label><input type="file" id="${id}-file" accept="application/pdf"></div>
         ${numberingControls}
         ${watermarkControls}
-        <button type="button" class="btn btn-accent" id="${id}-run">${mode==="info"?"Read information":mode==="reverse"?"Reverse pages":mode==="watermark"?"Add watermark":"Add page numbers"}</button>
+        <button type="button" class="btn btn-accent" id="${id}-run">${mode==="info"?"Read information":mode==="reverse"?"Reverse & preview PDF":mode==="watermark"?"Create & preview watermarked PDF":"Create & preview numbered PDF"}</button>
         <div class="result-panel" id="${id}-result" role="status" aria-live="polite"></div>`;
       const fileInput=container.querySelector(`#${id}-file`),result=container.querySelector(`#${id}-result`);
       function updateNumberPreview(){
         if(mode!=="number")return;
-        const start=Number(container.querySelector(`#${id}-text`).value)||1;
+        const start=Number(container.querySelector(`#${id}-text`).value);
         const format=container.querySelector(`#${id}-format`).value;
-        const label=format==="page-total"?`Page ${start} of total`:format==="page"?`Page ${start}`:String(start);
+        const prefix=container.querySelector(`#${id}-prefix`).value;
+        const suffix=container.querySelector(`#${id}-suffix`).value;
+        let label;
+        if(!Number.isSafeInteger(start)||start<1)label="Enter a positive starting number";
+        else{
+          try{
+            const formatted=formatPdfPageNumber(start,format);
+            const base=format==="page-total"?`Page ${formatted} of selected total`:
+              format==="page"?`Page ${formatted}`:formatted;
+            label=`${prefix}${base}${suffix}`;
+          }catch(error){label=error.message;}
+        }
         const position=container.querySelector(`#${id}-position`);
         const color=container.querySelector(`#${id}-color`).value;
         const preview=container.querySelector(`#${id}-preview`);
-        preview.textContent=`Preview: ${label} · ${position.options[position.selectedIndex].text}`;
+        const skipFirst=container.querySelector(`#${id}-skip-first`).checked;
+        preview.textContent=`Preview: ${label} · ${position.options[position.selectedIndex].text} · ${skipFirst?"first selected page skipped":"all selected pages numbered"}`;
         preview.style.color=color;
       }
       if(mode==="number"){
-        [`${id}-text`,`${id}-format`,`${id}-position`,`${id}-size`,`${id}-margin`,`${id}-color`].forEach(controlId=>{
+        [`${id}-text`,`${id}-format`,`${id}-position`,`${id}-size`,`${id}-margin`,`${id}-color`,`${id}-font`,`${id}-prefix`,`${id}-suffix`,`${id}-skip-first`].forEach(controlId=>{
           const control=container.querySelector(`#${controlId}`);
           control.addEventListener("input",updateNumberPreview);
           control.addEventListener("change",updateNumberPreview);
@@ -630,7 +675,7 @@ window.KE = window.KE || {};
           if(mode==="reverse"){
             const output=await PDFLib.PDFDocument.create(),pages=await output.copyPages(doc,doc.getPageIndices().reverse());
             pages.forEach(page=>output.addPage(page));
-            const out=await output.save();U.downloadBlob("reversed.pdf",new Blob([out],{type:"application/pdf"}));result.textContent=`Reversed ${pages.length} page(s).`;return;
+            const out=await output.save();U.downloadBlob("reversed.pdf",new Blob([out],{type:"application/pdf"}));result.textContent=`Reversed ${pages.length} page(s). Preview the PDF and select Download file to save it.`;return;
           }
           const pages=doc.getPages();
           if(!pages.length)throw new Error("This PDF has no pages.");
@@ -676,33 +721,46 @@ window.KE = window.KE || {};
             const range=container.querySelector(`#${id}-range`).value.trim();
             const selectedPages=range?U.parsePageRange(range,pages.length):pages.map((_,index)=>index);
             if(!selectedPages.length)throw new Error("Select at least one page to number.");
-            if(!Number.isSafeInteger(start+selectedPages.length-1))throw new Error("The selected starting number and page range are too large.");
             const format=container.querySelector(`#${id}-format`).value;
             const position=container.querySelector(`#${id}-position`).value;
             const size=Number(container.querySelector(`#${id}-size`).value);
             const margin=Number(container.querySelector(`#${id}-margin`).value);
             if(!Number.isFinite(size)||size<6||size>36)throw new Error("Font size must be from 6 to 36 points.");
             if(!Number.isFinite(margin)||margin<6||margin>72)throw new Error("Edge margin must be from 6 to 72 points.");
+            const skipFirst=container.querySelector(`#${id}-skip-first`).checked;
+            const numberablePageCount=selectedPages.length-(skipFirst?1:0);
+            if(numberablePageCount<1)throw new Error("Select at least one page after the skipped cover page.");
+            if(!Number.isSafeInteger(start+numberablePageCount-1))throw new Error("The selected starting number and page range are too large.");
             const colorValue=container.querySelector(`#${id}-color`).value;
             const color=PDFLib.rgb(
               parseInt(colorValue.slice(1,3),16)/255,
               parseInt(colorValue.slice(3,5),16)/255,
               parseInt(colorValue.slice(5,7),16)/255,
             );
-            const font=await doc.embedFont(PDFLib.StandardFonts.Helvetica);
-            selectedPages.forEach((pageIndex,numberIndex)=>{
-              const page=pages[pageIndex],{width,height}=page.getSize(),number=start+numberIndex;
-              const label=format==="page-total"?`Page ${number} of ${pages.length}`:format==="page"?`Page ${number}`:String(number);
+            const fontName=container.querySelector(`#${id}-font`).value;
+            const standardFont=PDFLib.StandardFonts[fontName];
+            if(!standardFont)throw new Error("Select a supported font.");
+            const font=await doc.embedFont(standardFont);
+            const labels=buildPdfPageNumberLabels(selectedPages,start,{
+              format,
+              skipFirst,
+              prefix:container.querySelector(`#${id}-prefix`).value,
+              suffix:container.querySelector(`#${id}-suffix`).value,
+            });
+            labels.forEach(({pageIndex,label})=>{
+              const page=pages[pageIndex],{width,height}=page.getSize();
               const textWidth=font.widthOfTextAtSize(label,size);
+              if(textWidth>width-margin*2)throw new Error(`The number label does not fit on page ${pageIndex+1}. Reduce its text, font size or margin.`);
+              if(height<size+margin*2)throw new Error(`The selected margin and font size do not fit on page ${pageIndex+1}.`);
               const horizontal=position.endsWith("left")?"left":position.endsWith("right")?"right":"center";
               const x=horizontal==="left"?margin:horizontal==="right"?width-margin-textWidth:(width-textWidth)/2;
               const y=position.startsWith("top")?height-margin-size:margin;
-              page.drawText(label,{x:Math.max(0,Math.min(width-textWidth,x)),y:Math.max(0,Math.min(height-size,y)),size,font,color});
+              page.drawText(label,{x,y,size,font,color});
             });
-            result.textContent=`Numbered ${selectedPages.length} of ${pages.length} page(s), starting at ${start}.`;
+            result.textContent=`Numbered ${numberablePageCount} of ${pages.length} page(s), starting at ${start}${skipFirst?"; skipped the first selected page":""}. Preview the PDF and select Download file to save it.`;
           }
           const out=await doc.save();U.downloadBlob(mode==="watermark"?"watermarked.pdf":"numbered.pdf",new Blob([out],{type:"application/pdf"}));
-          if(mode==="watermark")result.textContent+= " Downloaded watermarked.pdf.";
+          if(mode==="watermark")result.textContent+= " Preview the PDF and select Download file to save it.";
         }catch(error){U.toast(error.message||"Could not process this PDF.","error");}
       };
     });
@@ -725,7 +783,7 @@ window.KE = window.KE || {};
         <div class="form-group"><label for="pdf-metadata-creator">Creator</label><input id="pdf-metadata-creator" type="text" maxlength="256"></div>
       </div>
       <div class="form-group"><label for="pdf-metadata-keywords">Keywords</label><input id="pdf-metadata-keywords" type="text" placeholder="Separate keywords with commas"></div>
-      <button type="button" class="btn btn-accent" id="pdf-metadata-save" disabled>Save metadata to a copy</button>
+      <button type="button" class="btn btn-accent" id="pdf-metadata-save" disabled>Preview &amp; save copy</button>
       <div id="pdf-metadata-status" class="helper-text" role="status" aria-live="polite"></div>`;
 
     const fileInput=container.querySelector("#pdf-metadata-file");
@@ -759,7 +817,8 @@ window.KE = window.KE || {};
         fields.author.value=doc.getAuthor()||"";
         fields.subject.value=doc.getSubject()||"";
         fields.creator.value=doc.getCreator()||"";
-        fields.keywords.value=(doc.getKeywords()||[]).join(", ");
+        const keywords=doc.getKeywords();
+        fields.keywords.value=Array.isArray(keywords)?keywords.join(", "):(keywords||"");
         saveButton.disabled=false;
         status.textContent=`Loaded metadata from ${doc.getPageCount()} page(s).`;
       }catch(error){
@@ -783,7 +842,7 @@ window.KE = window.KE || {};
         const blob=new Blob([output],{type:"application/pdf"});
         const baseName=sourceName.replace(/\.pdf$/i,"")||"document";
         U.downloadBlob(`${baseName}-metadata.pdf`,blob);
-        status.textContent="Saved the updated metadata to a new PDF copy.";
+        status.textContent="Metadata updated. Preview the new PDF and select Download file to save it.";
       }catch(error){
         status.textContent="Could not save the updated PDF.";
         U.toast(error.message||"Could not save the updated PDF.","error");

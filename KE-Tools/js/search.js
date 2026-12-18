@@ -165,7 +165,7 @@ KE.Registry = [
   { id:"pdf-info", name:"PDF Information", cat:"pdf", catLabel:"PDF", icon:"paperclip", kw:"pdf metadata page count inspect" },
   { id:"pdf-metadata", name:"PDF Metadata Editor", cat:"pdf", catLabel:"PDF", icon:"edit", kw:"pdf edit metadata title author subject keywords creator properties" },
   { id:"pdf-watermark", name:"PDF Watermark", cat:"pdf", catLabel:"PDF", icon:"paperclip", kw:"pdf watermark stamp text opacity color rotate angle page range" },
-  { id:"pdf-page-numbers", name:"PDF Page Numbering", cat:"pdf", catLabel:"PDF", icon:"paperclip", kw:"pdf page numbers numbering custom range format position footer header color start" },
+  { id:"pdf-page-numbers", name:"PDF Page Numbering", cat:"pdf", catLabel:"PDF", icon:"paperclip", kw:"pdf page numbers numbering custom range format position footer header color start roman numeral skip cover prefix suffix font" },
   { id:"pdf-reverse-pages", name:"Reverse PDF Pages", cat:"pdf", catLabel:"PDF", icon:"shuffle", kw:"pdf reverse reorder pages" },
   { id:"quick-notes", name:"Quick Notes", cat:"productivity", catLabel:"Productivity", icon:"note", kw:"notes scratchpad save locally" },
   { id:"checklist", name:"Checklist", cat:"productivity", catLabel:"Productivity", icon:"note", kw:"checklist tasks to do list" },

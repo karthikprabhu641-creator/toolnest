@@ -79,7 +79,7 @@ KE.registerTool("delete-pages", function(container){
       const outBytes = await outDoc.save();
       const blob = new Blob([outBytes], { type:"application/pdf" });
       statusBox.innerHTML = `<div class="result-panel"><div class="result-row"><span class="rlabel">Result</span><span class="rval">${keepIndices.length} of ${total} pages kept</span></div></div>
-        <div class="btn-row"><button class="btn btn-accent" id="dp-download">Download result.pdf</button></div>`;
+        <div class="btn-row"><button class="btn btn-accent" id="dp-download">Preview &amp; download result.pdf</button></div>`;
       statusBox.querySelector("#dp-download").addEventListener("click", () => KE.Utils.downloadBlob("result.pdf", blob));
     }catch(e){
       statusBox.innerHTML = `<div class="code-output error-text">${KE.Utils.escapeHtml(e.message)}</div>`;

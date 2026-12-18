@@ -48,7 +48,7 @@ KE.registerTool("extract", function(container){
       const outBytes = await outDoc.save();
       const blob = new Blob([outBytes], { type:"application/pdf" });
       statusBox.innerHTML = `<div class="result-panel"><div class="result-row"><span class="rlabel">Extracted</span><span class="rval">${indices.length} page(s) · ${KE.Utils.formatBytes(blob.size)}</span></div></div>
-        <div class="btn-row"><button class="btn btn-accent" id="ex-download">Download extracted.pdf</button></div>`;
+        <div class="btn-row"><button class="btn btn-accent" id="ex-download">Preview &amp; download extracted.pdf</button></div>`;
       statusBox.querySelector("#ex-download").addEventListener("click", () => KE.Utils.downloadBlob("extracted.pdf", blob));
     }catch(e){
       statusBox.innerHTML = `<div class="code-output error-text">${KE.Utils.escapeHtml(e.message)}</div>`;

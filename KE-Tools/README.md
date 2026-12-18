@@ -126,7 +126,10 @@ it does not preserve selectable text, forms, links, or mixed page sizes. Keep
 the original document.
 PDF Metadata Editor updates title, author, subject, keywords and creator.
 PDF Watermark supports custom page ranges, placement, size, rotation, opacity
-and color; PDF Page Numbering supports ranges, formats and placement options.
+and color. PDF Page Numbering adds Arabic or Roman numerals, cover-page
+omission, custom prefixes/suffixes, font choices, ranges and placement options.
+PDF outputs can be previewed in-app before downloading. Image, audio and video
+tools show processed previews or playback controls alongside their results.
 
 Audio tools use native browser audio APIs and process uploaded files locally.
 The browser must support the uploaded format to decode it. Opus export depends

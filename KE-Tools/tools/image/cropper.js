@@ -184,6 +184,6 @@ KE.registerTool("cropper", function(container){
 
   container.querySelector("#cr-download").addEventListener("click", () => {
     if(!outBlob){ KE.Utils.toast("Crop an image first.", "error"); return; }
-    KE.Utils.downloadBlob("cropped.png", outBlob);
+    KE.Utils.downloadBlob("cropped.png", outBlob, {preview:false});
   });
 });

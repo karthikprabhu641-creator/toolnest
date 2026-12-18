@@ -82,6 +82,6 @@ KE.registerTool("rotate", function(container){
 
   container.querySelector("#rt-download").addEventListener("click", () => {
     if(!outBlob){ KE.Utils.toast("Choose an image first.", "error"); return; }
-    KE.Utils.downloadBlob("rotated.png", outBlob);
+    KE.Utils.downloadBlob("rotated.png", outBlob, {preview:false});
   });
 });

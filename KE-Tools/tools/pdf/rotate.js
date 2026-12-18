@@ -107,7 +107,7 @@ KE.registerTool("rotate-pdf", function(container){
       });
       const outBytes = await doc.save();
       const blob = new Blob([outBytes], { type:"application/pdf" });
-      statusBox.innerHTML = `<div class="btn-row"><button class="btn btn-accent" id="rp-download">Download rotated.pdf</button></div>`;
+      statusBox.innerHTML = `<div class="btn-row"><button class="btn btn-accent" id="rp-download">Preview &amp; download rotated.pdf</button></div>`;
       statusBox.querySelector("#rp-download").addEventListener("click", () => KE.Utils.downloadBlob("rotated.pdf", blob));
     }catch(e){
       statusBox.innerHTML = `<div class="code-output error-text">${KE.Utils.escapeHtml(e.message)}</div>`;

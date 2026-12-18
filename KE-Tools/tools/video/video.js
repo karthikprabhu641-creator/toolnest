@@ -832,12 +832,15 @@ window.KE = window.KE || {};
         U.el("span", {class:"rlabel"}, names[index]),
         U.el("span", {class:"rval"}, U.formatBytes(blob.size)),
       ]));
-      const player = videoOutput
-        ? U.el("video", {controls:"", playsinline:"", style:"width:100%;max-height:420px;margin-top:12px;"})
-        : U.el("audio", {controls:"", style:"width:100%;margin-top:12px;"});
+      const previewKind = U.mediaPreviewKind(names[index], blob);
+      const player = previewKind === "image"
+        ? U.el("img", {alt:`Preview of ${names[index]}`, style:"display:block;width:100%;max-height:420px;object-fit:contain;margin-top:12px;"})
+        : previewKind === "video" || videoOutput
+          ? U.el("video", {controls:"", playsinline:"", style:"width:100%;max-height:420px;margin-top:12px;"})
+          : U.el("audio", {controls:"", style:"width:100%;margin-top:12px;"});
       player.src = url;
       const download = U.el("button", {type:"button", class:"btn btn-secondary", style:"margin-top:10px;"}, "Download");
-      download.addEventListener("click", () => U.downloadBlob(names[index], blob));
+      download.addEventListener("click", () => U.downloadBlob(names[index], blob, {preview:false}));
       panel.append(player, download);
       result.appendChild(panel);
     });

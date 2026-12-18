@@ -86,7 +86,7 @@ KE.registerTool("reorder", function(container){
       pages.forEach(p => outDoc.addPage(p));
       const outBytes = await outDoc.save();
       const blob = new Blob([outBytes], { type:"application/pdf" });
-      statusBox.innerHTML = `<div class="btn-row"><button class="btn btn-accent" id="ro-download">Download reordered.pdf</button></div>`;
+      statusBox.innerHTML = `<div class="btn-row"><button class="btn btn-accent" id="ro-download">Preview &amp; download reordered.pdf</button></div>`;
       statusBox.querySelector("#ro-download").addEventListener("click", () => KE.Utils.downloadBlob("reordered.pdf", blob));
     }catch(e){
       statusBox.innerHTML = `<div class="code-output error-text">${KE.Utils.escapeHtml(e.message)}</div>`;

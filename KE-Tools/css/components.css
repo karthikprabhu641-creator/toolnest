@@ -102,6 +102,38 @@
   display:flex; align-items:flex-start; justify-content:center; padding:12vh 16px 16px;
   backdrop-filter:blur(2px);
 }
+.media-preview-dialog{
+  width:min(920px,calc(100vw - 28px)); max-width:none; max-height:calc(100vh - 28px);
+  margin:auto; padding:0; overflow:hidden; border:1px solid var(--border);
+  border-radius:var(--radius-lg); background:var(--bg-1); color:var(--text-1);
+  box-shadow:var(--shadow);
+}
+.media-preview-dialog::backdrop{ background:rgba(4,8,16,.72); backdrop-filter:blur(3px); }
+.media-preview-layout{ display:grid; grid-template-rows:auto minmax(0,1fr) auto; max-height:calc(100vh - 28px); }
+.media-preview-header,.media-preview-actions{
+  display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px;
+}
+.media-preview-header{ border-bottom:1px solid var(--border); }
+.media-preview-header h2{ margin:0; font-size:15px; }
+.media-preview-stage{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+  min-height:180px; max-height:calc(100vh - 150px); padding:16px; overflow:auto;
+  background:var(--bg-2);
+}
+.media-preview-stage img,.media-preview-stage video{
+  display:block; max-width:100%; max-height:68vh; object-fit:contain; border-radius:var(--radius-sm);
+}
+.media-preview-stage audio{ width:min(100%,720px); }
+.media-preview-stage iframe{
+  display:block; width:min(100%,860px); height:min(68vh,720px); min-height:280px;
+  border:0; border-radius:var(--radius-sm); background:#fff;
+}
+.media-preview-open{ align-self:flex-end; font-size:12px; }
+.media-preview-details{ min-width:0; color:var(--text-3); font-size:12px; overflow-wrap:anywhere; }
+.media-preview-actions{ border-top:1px solid var(--border); }
+.media-preview-dialog-fallback{
+  position:fixed; inset:14px; z-index:1000; margin:auto; display:block;
+}
 .search-modal{
   width:100%; max-width:560px; background:var(--bg-1); border:1px solid var(--border);
   border-radius:var(--radius-lg); box-shadow:var(--shadow); overflow:hidden;
