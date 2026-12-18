@@ -556,13 +556,29 @@ window.KE = window.KE || {};
         </div>
         <div class="helper-text" id="${id}-preview" aria-live="polite"></div>
       `:"";
-      const simpleField=mode==="watermark"?`
-        <div class="form-row"><div class="form-group"><label for="${id}-text">Watermark text</label><input id="${id}-text" type="text" value="DRAFT"></div></div>
+      const watermarkControls=mode==="watermark"?`
+        <div class="form-row">
+          <div class="form-group"><label for="${id}-text">Watermark text</label><input id="${id}-text" type="text" maxlength="120" value="DRAFT"></div>
+          <div class="form-group"><label for="${id}-range">Pages to watermark</label><input id="${id}-range" type="text" placeholder="All pages or 1,3-5"></div>
+          <div class="form-group"><label for="${id}-position">Placement</label><select id="${id}-position">
+            <option value="diagonal-center">Diagonal center</option><option value="center">Center</option>
+            <option value="top-left">Top left</option><option value="top-right">Top right</option>
+            <option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option>
+          </select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="${id}-size">Font size (pt)</label><input id="${id}-size" type="number" min="8" max="96" step="1" value="36"></div>
+          <div class="form-group"><label for="${id}-angle">Rotation (degrees)</label><input id="${id}-angle" type="number" min="-180" max="180" step="1" value="-35"></div>
+          <div class="form-group"><label for="${id}-opacity">Opacity</label><input id="${id}-opacity" type="range" min="0.05" max="1" step="0.05" value="0.22"></div>
+          <div class="form-group"><label for="${id}-color">Color</label><input id="${id}-color" type="color" value="#b82e1e"></div>
+          <div class="form-group"><label for="${id}-margin">Edge margin (pt)</label><input id="${id}-margin" type="number" min="0" max="100" step="1" value="24"></div>
+        </div>
+        <div class="helper-text" id="${id}-preview" aria-live="polite"></div>
       `:"";
       container.innerHTML=`
         <div class="form-group"><label for="${id}-file">Choose a PDF</label><input type="file" id="${id}-file" accept="application/pdf"></div>
         ${numberingControls}
-        ${mode==="watermark"?simpleField:""}
+        ${watermarkControls}
         <button type="button" class="btn btn-accent" id="${id}-run">${mode==="info"?"Read information":mode==="reverse"?"Reverse pages":mode==="watermark"?"Add watermark":"Add page numbers"}</button>
         <div class="result-panel" id="${id}-result" role="status" aria-live="polite"></div>`;
       const fileInput=container.querySelector(`#${id}-file`),result=container.querySelector(`#${id}-result`);
@@ -585,6 +601,22 @@ window.KE = window.KE || {};
         });
         updateNumberPreview();
       }
+      function updateWatermarkPreview(){
+        if(mode!=="watermark")return;
+        const position=container.querySelector(`#${id}-position`);
+        const opacity=Number(container.querySelector(`#${id}-opacity`).value);
+        const preview=container.querySelector(`#${id}-preview`);
+        preview.textContent=`Preview: ${container.querySelector(`#${id}-text`).value || "Watermark"} · ${position.options[position.selectedIndex].text} · ${Math.round(opacity*100)}% opacity`;
+        preview.style.color=container.querySelector(`#${id}-color`).value;
+      }
+      if(mode==="watermark"){
+        [`${id}-text`,`${id}-position`,`${id}-size`,`${id}-angle`,`${id}-opacity`,`${id}-color`,`${id}-margin`].forEach(controlId=>{
+          const control=container.querySelector(`#${controlId}`);
+          control.addEventListener("input",updateWatermarkPreview);
+          control.addEventListener("change",updateWatermarkPreview);
+        });
+        updateWatermarkPreview();
+      }
       container.querySelector(`#${id}-run`).onclick=async()=>{
         try{
           getPdf();
@@ -604,7 +636,40 @@ window.KE = window.KE || {};
           if(!pages.length)throw new Error("This PDF has no pages.");
           if(mode==="watermark"){
             const label=container.querySelector(`#${id}-text`).value.trim();if(!label)throw new Error("Enter watermark text.");
-            pages.forEach(page=>{const {width,height}=page.getSize();page.drawText(label,{x:width*.15,y:height*.5,size:36,color:PDFLib.rgb(.72,.18,.12),opacity:.22,rotate:PDFLib.degrees(-35)});});
+            const range=container.querySelector(`#${id}-range`).value.trim();
+            const selectedPages=range?U.parsePageRange(range,pages.length):pages.map((_,index)=>index);
+            if(!selectedPages.length)throw new Error("Select at least one page to watermark.");
+            const size=Number(container.querySelector(`#${id}-size`).value);
+            const angle=Number(container.querySelector(`#${id}-angle`).value);
+            const opacity=Number(container.querySelector(`#${id}-opacity`).value);
+            const margin=Number(container.querySelector(`#${id}-margin`).value);
+            if(!Number.isFinite(size)||size<8||size>96)throw new Error("Font size must be from 8 to 96 points.");
+            if(!Number.isFinite(angle)||angle < -180||angle > 180)throw new Error("Rotation must be from -180 to 180 degrees.");
+            if(!Number.isFinite(opacity)||opacity<.05||opacity>1)throw new Error("Opacity must be from 5% to 100%.");
+            if(!Number.isFinite(margin)||margin<0||margin>100)throw new Error("Edge margin must be from 0 to 100 points.");
+            const colorValue=container.querySelector(`#${id}-color`).value;
+            const color=PDFLib.rgb(
+              parseInt(colorValue.slice(1,3),16)/255,
+              parseInt(colorValue.slice(3,5),16)/255,
+              parseInt(colorValue.slice(5,7),16)/255,
+            );
+            const position=container.querySelector(`#${id}-position`).value;
+            const font=await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+            selectedPages.forEach(pageIndex=>{
+              const page=pages[pageIndex],{width,height}=page.getSize();
+              const textWidth=font.widthOfTextAtSize(label,size);
+              let x=(width-textWidth)/2,y=(height-size)/2;
+              if(position.endsWith("left"))x=margin;
+              else if(position.endsWith("right"))x=width-margin-textWidth;
+              if(position.startsWith("top"))y=height-margin-size;
+              else if(position.startsWith("bottom"))y=margin;
+              page.drawText(label,{
+                x:Math.max(0,Math.min(width-textWidth,x)),
+                y:Math.max(0,Math.min(height-size,y)),
+                size,font,color,opacity,rotate:PDFLib.degrees(angle),
+              });
+            });
+            result.textContent=`Watermarked ${selectedPages.length} of ${pages.length} page(s).`;
           }else{
             const start=Number(container.querySelector(`#${id}-text`).value);
             if(!Number.isSafeInteger(start)||start<1)throw new Error("Enter a valid positive whole-number starting page.");
@@ -637,7 +702,7 @@ window.KE = window.KE || {};
             result.textContent=`Numbered ${selectedPages.length} of ${pages.length} page(s), starting at ${start}.`;
           }
           const out=await doc.save();U.downloadBlob(mode==="watermark"?"watermarked.pdf":"numbered.pdf",new Blob([out],{type:"application/pdf"}));
-          if(mode==="watermark")result.textContent=`Updated ${pages.length} page(s) and downloaded the new PDF.`;
+          if(mode==="watermark")result.textContent+= " Downloaded watermarked.pdf.";
         }catch(error){U.toast(error.message||"Could not process this PDF.","error");}
       };
     });
@@ -646,6 +711,87 @@ window.KE = window.KE || {};
   pdfTool("pdf-watermark","watermark");
   pdfTool("pdf-page-numbers","number");
   pdfTool("pdf-reverse-pages","reverse");
+
+  KE.registerTool("pdf-metadata",function(container){
+    container.innerHTML=`
+      <div class="form-group"><label for="pdf-metadata-file">Choose a PDF</label><input type="file" id="pdf-metadata-file" accept="application/pdf"></div>
+      <div class="helper-text">Edit the document title, author, subject, keywords and creator. The PDF stays in your browser.</div>
+      <div class="form-row">
+        <div class="form-group"><label for="pdf-metadata-title">Title</label><input id="pdf-metadata-title" type="text" maxlength="256"></div>
+        <div class="form-group"><label for="pdf-metadata-author">Author</label><input id="pdf-metadata-author" type="text" maxlength="256"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label for="pdf-metadata-subject">Subject</label><input id="pdf-metadata-subject" type="text" maxlength="512"></div>
+        <div class="form-group"><label for="pdf-metadata-creator">Creator</label><input id="pdf-metadata-creator" type="text" maxlength="256"></div>
+      </div>
+      <div class="form-group"><label for="pdf-metadata-keywords">Keywords</label><input id="pdf-metadata-keywords" type="text" placeholder="Separate keywords with commas"></div>
+      <button type="button" class="btn btn-accent" id="pdf-metadata-save" disabled>Save metadata to a copy</button>
+      <div id="pdf-metadata-status" class="helper-text" role="status" aria-live="polite"></div>`;
+
+    const fileInput=container.querySelector("#pdf-metadata-file");
+    const saveButton=container.querySelector("#pdf-metadata-save");
+    const status=container.querySelector("#pdf-metadata-status");
+    const fields={
+      title:container.querySelector("#pdf-metadata-title"),
+      author:container.querySelector("#pdf-metadata-author"),
+      subject:container.querySelector("#pdf-metadata-subject"),
+      creator:container.querySelector("#pdf-metadata-creator"),
+      keywords:container.querySelector("#pdf-metadata-keywords"),
+    };
+    let sourceBytes=null,sourceName="",loadRevision=0;
+
+    fileInput.addEventListener("change",async()=>{
+      const revision=++loadRevision;
+      const file=fileInput.files&&fileInput.files[0];
+      sourceBytes=null;
+      sourceName="";
+      saveButton.disabled=true;
+      if(!file){status.textContent="";return;}
+      status.textContent="Reading document metadata…";
+      try{
+        getPdf();
+        const bytes=await file.arrayBuffer();
+        const doc=await PDFLib.PDFDocument.load(bytes);
+        if(revision!==loadRevision)return;
+        sourceBytes=bytes;
+        sourceName=file.name;
+        fields.title.value=doc.getTitle()||"";
+        fields.author.value=doc.getAuthor()||"";
+        fields.subject.value=doc.getSubject()||"";
+        fields.creator.value=doc.getCreator()||"";
+        fields.keywords.value=(doc.getKeywords()||[]).join(", ");
+        saveButton.disabled=false;
+        status.textContent=`Loaded metadata from ${doc.getPageCount()} page(s).`;
+      }catch(error){
+        if(revision!==loadRevision)return;
+        status.textContent="Could not read the PDF metadata.";
+        U.toast(error.message||"Could not read the PDF metadata.","error");
+      }
+    });
+
+    saveButton.addEventListener("click",async()=>{
+      if(!sourceBytes){U.toast("Choose a PDF first.","error");return;}
+      saveButton.disabled=true;
+      try{
+        const doc=await PDFLib.PDFDocument.load(sourceBytes);
+        doc.setTitle(fields.title.value.trim());
+        doc.setAuthor(fields.author.value.trim());
+        doc.setSubject(fields.subject.value.trim());
+        doc.setCreator(fields.creator.value.trim());
+        doc.setKeywords(fields.keywords.value.split(/[,;]/).map(value=>value.trim()).filter(Boolean));
+        const output=await doc.save();
+        const blob=new Blob([output],{type:"application/pdf"});
+        const baseName=sourceName.replace(/\.pdf$/i,"")||"document";
+        U.downloadBlob(`${baseName}-metadata.pdf`,blob);
+        status.textContent="Saved the updated metadata to a new PDF copy.";
+      }catch(error){
+        status.textContent="Could not save the updated PDF.";
+        U.toast(error.message||"Could not save the updated PDF.","error");
+      }finally{
+        saveButton.disabled=!sourceBytes;
+      }
+    });
+  });
 
   KE.registerTool("rock-paper-scissors",function(container){
     container.innerHTML=`<div class="btn-row">${["Rock","Paper","Scissors"].map(choice=>`<button type="button" class="btn btn-accent" data-choice="${choice}">${choice}</button>`).join("")}<button type="button" class="btn btn-secondary" id="rps-bot" aria-pressed="false">Bot mode: Off</button></div><div class="result-panel" id="rps-result" role="status" aria-live="polite">Choose your move.</div><div class="helper-text" id="rps-score">Wins: 0 · Losses: 0 · Draws: 0</div>`;

@@ -614,7 +614,8 @@ KE.Router = (function(){
       "grayscale-image":"Convert an image to grayscale.",
       "favicon-maker":"Create downloadable favicon images from a source image.",
       "pdf-info":"View a PDF's page count and available document details.",
-      "pdf-watermark":"Add a text watermark to PDF pages.",
+      "pdf-metadata":"Edit PDF title, author, subject, keywords and creator metadata.",
+      "pdf-watermark":"Add a text watermark to selected pages with adjustable placement, size, rotation, opacity and color.",
       "pdf-page-numbers":"Number all pages or a custom range with configurable position, format, font size and color.",
       "pdf-reverse-pages":"Reverse the order of pages in a PDF.",
       "quick-notes":"Write and manage private notes.",
@@ -675,6 +676,14 @@ KE.Router = (function(){
     const reminders = KE.Utils.el("div");
     container.appendChild(reminders);
     KE.Reminders.mountSettings(reminders);
+    const updateCard = KE.Utils.el("section", { class:"card pwa-about-updates" }, [
+      KE.Utils.el("h3", {}, "App updates"),
+      KE.Utils.el("p", { class:"helper-text" }, "ToolNest checks for new versions automatically. Update controls appear here when an update is ready."),
+    ]);
+    const updateSlot = KE.Utils.el("div", { class:"pwa-update-slot" });
+    updateCard.appendChild(updateSlot);
+    container.appendChild(updateCard);
+    if(KE.PwaUpdates) KE.PwaUpdates.mount(updateSlot);
   }
 
   function renderNotFound(container, route){

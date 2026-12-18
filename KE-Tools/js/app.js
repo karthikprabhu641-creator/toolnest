@@ -33,15 +33,50 @@
     const updateButton = document.getElementById("pwa-update-now");
     const laterButton = document.getElementById("pwa-update-later");
     if(!prompt || !updateButton || !laterButton) return;
+    let dismissedUpdateWorker = null;
+    let updateTimeout = null;
 
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if(reloadAfterUpdate){
-        reloadAfterUpdate = false;
-        window.location.reload();
+    function updatePromptVisibility(){
+      const inAboutPage = prompt.parentElement &&
+        prompt.parentElement.classList.contains("pwa-update-slot");
+      prompt.hidden = !inAboutPage || !waitingServiceWorker || waitingServiceWorker === dismissedUpdateWorker;
+    }
+
+    KE.PwaUpdates = {
+      mount(host){
+        if(!host) return;
+        host.appendChild(prompt);
+        updatePromptVisibility();
+      },
+    };
+
+    function reloadForUpdate(){
+      if(!reloadAfterUpdate) return;
+      reloadAfterUpdate = false;
+      if(updateTimeout){
+        clearTimeout(updateTimeout);
+        updateTimeout = null;
       }
-    });
+      window.location.reload();
+    }
+
+    function resetFailedUpdate(){
+      if(!reloadAfterUpdate) return;
+      reloadAfterUpdate = false;
+      if(updateTimeout){
+        clearTimeout(updateTimeout);
+        updateTimeout = null;
+      }
+      updateButton.disabled = false;
+      laterButton.disabled = false;
+      updateButton.textContent = "Update now";
+      KE.Utils.toast("The update could not be activated. Try again later.", "error");
+    }
+
+    navigator.serviceWorker.addEventListener("controllerchange", reloadForUpdate);
 
     laterButton.addEventListener("click", () => {
+      dismissedUpdateWorker = waitingServiceWorker;
       prompt.hidden = true;
     });
     updateButton.addEventListener("click", () => {
@@ -54,10 +89,22 @@
       updateButton.disabled = true;
       laterButton.disabled = true;
       updateButton.textContent = "Updating…";
+      const worker = waitingServiceWorker;
+      if(typeof worker.addEventListener === "function"){
+        worker.addEventListener("statechange", () => {
+          if(worker.state === "activated") reloadForUpdate();
+          else if(worker.state === "redundant") resetFailedUpdate();
+        });
+      }
+      updateTimeout = window.setTimeout(resetFailedUpdate, 20000);
       try{
-        waitingServiceWorker.postMessage({ type:"SKIP_WAITING" });
+        worker.postMessage({ type:"SKIP_WAITING" });
       }catch(error){
         reloadAfterUpdate = false;
+        if(updateTimeout){
+          clearTimeout(updateTimeout);
+          updateTimeout = null;
+        }
         updateButton.disabled = false;
         laterButton.disabled = false;
         updateButton.textContent = "Update now";
@@ -71,7 +118,7 @@
         function showUpdateIfReady(worker){
           if(!worker || !navigator.serviceWorker.controller) return;
           waitingServiceWorker = worker;
-          prompt.hidden = false;
+          updatePromptVisibility();
         }
 
         registration.addEventListener("updatefound", () => {

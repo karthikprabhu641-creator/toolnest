@@ -124,6 +124,9 @@ Tesseract.js, but downloads language data the first time a language is used.
 Password Protect PDF creates an encrypted PDF by rasterizing the source pages;
 it does not preserve selectable text, forms, links, or mixed page sizes. Keep
 the original document.
+PDF Metadata Editor updates title, author, subject, keywords and creator.
+PDF Watermark supports custom page ranges, placement, size, rotation, opacity
+and color; PDF Page Numbering supports ranges, formats and placement options.
 
 Audio tools use native browser audio APIs and process uploaded files locally.
 The browser must support the uploaded format to decode it. Opus export depends
