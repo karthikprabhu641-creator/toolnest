@@ -39,3 +39,16 @@ test("formats Roman page numbers and honors skipped covers and label wrappers", 
     ],
   );
 });
+
+test("places custom number labels at a normalized page position and keeps them in bounds", () => {
+  const place = KE.PdfNumbering.calculatePosition;
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(place(600, 800, 40, 12, 20, 0.5, 0.5))),
+    {x:280, y:394},
+  );
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(place(600, 800, 40, 12, 20, 0, 0))),
+    {x:20, y:768},
+  );
+  assert.throws(() => place(100, 100, 80, 12, 20, 0.5, 0.5), /does not fit/);
+});

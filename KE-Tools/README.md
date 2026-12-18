@@ -128,6 +128,8 @@ PDF Metadata Editor updates title, author, subject, keywords and creator.
 PDF Watermark supports custom page ranges, placement, size, rotation, opacity
 and color. PDF Page Numbering adds Arabic or Roman numerals, cover-page
 omission, custom prefixes/suffixes, font choices, ranges and placement options.
+For exact positioning, choose a preview page from the selected range and click
+the desired area; that relative position is applied to every numbered page.
 PDF outputs can be previewed in-app before downloading. Image, audio and video
 tools show processed previews or playback controls alongside their results.
 

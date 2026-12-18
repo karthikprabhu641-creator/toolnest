@@ -564,7 +564,22 @@ window.KE = window.KE || {};
       return {pageIndex,number,label:`${config.prefix||""}${label}${config.suffix||""}`};
     });
   }
-  KE.PdfNumbering={toRomanNumeral,formatPdfPageNumber,buildLabels:buildPdfPageNumberLabels};
+  function calculatePdfNumberPosition(width,height,textWidth,size,margin,normalizedX,normalizedY){
+    if(textWidth>width-margin*2)throw new Error("The number label does not fit within the page margins.");
+    if(height<size+margin*2)throw new Error("The selected margin and font size do not fit on the page.");
+    if(!Number.isFinite(normalizedX)||normalizedX<0||normalizedX>1||
+       !Number.isFinite(normalizedY)||normalizedY<0||normalizedY>1){
+      throw new Error("Choose a position within the page.");
+    }
+    return {
+      x:Math.max(margin,Math.min(width-margin-textWidth,normalizedX*width-textWidth/2)),
+      y:Math.max(margin,Math.min(height-margin-size,(1-normalizedY)*height-size/2)),
+    };
+  }
+  KE.PdfNumbering={
+    toRomanNumeral,formatPdfPageNumber,buildLabels:buildPdfPageNumberLabels,
+    calculatePosition:calculatePdfNumberPosition,
+  };
   function pdfTool(id,mode){
     KE.registerTool(id,function(container){
       const numberingControls=mode==="number"?`
@@ -574,7 +589,7 @@ window.KE = window.KE || {};
         </div>
         <div class="form-row">
           <div class="form-group"><label for="${id}-format">Number format</label><select id="${id}-format"><option value="number">1, 2, 3</option><option value="page">Page 1</option><option value="page-total">Page 1 of 10</option><option value="roman-upper">I, II, III</option><option value="roman-lower">i, ii, iii</option></select></div>
-          <div class="form-group"><label for="${id}-position">Position</label><select id="${id}-position"><option value="bottom-center">Bottom center</option><option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option><option value="top-center">Top center</option><option value="top-left">Top left</option><option value="top-right">Top right</option></select></div>
+          <div class="form-group"><label for="${id}-position">Position</label><select id="${id}-position"><option value="bottom-center">Bottom center</option><option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option><option value="top-center">Top center</option><option value="top-left">Top left</option><option value="top-right">Top right</option><option value="custom" disabled>Choose an area on the page</option></select></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label for="${id}-size">Font size</label><input id="${id}-size" type="number" min="6" max="36" step="1" value="11"></div>
@@ -588,6 +603,17 @@ window.KE = window.KE || {};
           <label class="form-group"><span><input id="${id}-skip-first" type="checkbox"> Skip first selected page (cover)</span></label>
         </div>
         <div class="helper-text" id="${id}-preview" aria-live="polite"></div>
+        <section class="pdf-number-position-picker hidden" id="${id}-position-picker" aria-label="Choose page number position">
+          <div class="form-row">
+            <div class="form-group"><label for="${id}-preview-page">Preview page</label><input id="${id}-preview-page" type="number" min="1" step="1" value="1" disabled></div>
+            <div class="helper-text">Preview pages included in your range, then click the page to choose an area. The same relative position is used on every numbered page.</div>
+          </div>
+          <div class="pdf-number-position-stage" id="${id}-position-stage">
+            <canvas id="${id}-position-canvas" aria-label="PDF page preview for choosing number position"></canvas>
+            <div class="pdf-number-position-marker" id="${id}-position-marker" aria-hidden="true">1</div>
+          </div>
+          <div class="helper-text" id="${id}-position-status" role="status" aria-live="polite">Choose a PDF to preview a page.</div>
+        </section>
       `:"";
       const watermarkControls=mode==="watermark"?`
         <div class="form-row">
@@ -615,35 +641,190 @@ window.KE = window.KE || {};
         <button type="button" class="btn btn-accent" id="${id}-run">${mode==="info"?"Read information":mode==="reverse"?"Reverse & preview PDF":mode==="watermark"?"Create & preview watermarked PDF":"Create & preview numbered PDF"}</button>
         <div class="result-panel" id="${id}-result" role="status" aria-live="polite"></div>`;
       const fileInput=container.querySelector(`#${id}-file`),result=container.querySelector(`#${id}-result`);
+      let previewDocument=null,previewRenderTask=null,previewRevision=0,customX=.5,customY=.94;
+      function getNumberedPageIndices(pageCount){
+        const range=container.querySelector(`#${id}-range`).value.trim();
+        const selected=range?U.parsePageRange(range,pageCount):Array.from({length:pageCount},(_,index)=>index);
+        return container.querySelector(`#${id}-skip-first`).checked?selected.slice(1):selected;
+      }
+      function updatePositionMarker(label){
+        const position=container.querySelector(`#${id}-position`).value;
+        const marker=container.querySelector(`#${id}-position-marker`);
+        const stage=container.querySelector(`#${id}-position-stage`);
+        const presets={
+          "top-left":{x:.04,y:.05,align:"left"},
+          "top-center":{x:.5,y:.05,align:"center"},
+          "top-right":{x:.96,y:.05,align:"right"},
+          "bottom-left":{x:.04,y:.95,align:"left"},
+          "bottom-center":{x:.5,y:.95,align:"center"},
+          "bottom-right":{x:.96,y:.95,align:"right"},
+        };
+        const selected=position==="custom"?{x:customX,y:customY,align:"center"}:(presets[position]||presets["bottom-center"]);
+        marker.textContent=label||"";
+        marker.hidden=!previewDocument||!label;
+        marker.style.left=`${selected.x*100}%`;
+        marker.style.top=`${selected.y*100}%`;
+        marker.style.textAlign=selected.align;
+        marker.style.transform=selected.align==="left"?"translate(0,-50%)":
+          selected.align==="right"?"translate(-100%,-50%)":"translate(-50%,-50%)";
+        marker.style.color=container.querySelector(`#${id}-color`).value;
+        const fontName=container.querySelector(`#${id}-font`).value;
+        marker.style.fontFamily=fontName.startsWith("Times")?"serif":fontName.startsWith("Courier")?"monospace":"sans-serif";
+        marker.style.fontWeight=fontName.endsWith("Bold")?"700":"400";
+        marker.style.fontSize=`${Math.max(9,Math.min(32,Number(container.querySelector(`#${id}-size`).value)||11))}px`;
+        stage.classList.toggle("selecting",position==="custom");
+      }
       function updateNumberPreview(){
         if(mode!=="number")return;
         const start=Number(container.querySelector(`#${id}-text`).value);
         const format=container.querySelector(`#${id}-format`).value;
         const prefix=container.querySelector(`#${id}-prefix`).value;
         const suffix=container.querySelector(`#${id}-suffix`).value;
-        let label;
-        if(!Number.isSafeInteger(start)||start<1)label="Enter a positive starting number";
-        else{
-          try{
-            const formatted=formatPdfPageNumber(start,format);
-            const base=format==="page-total"?`Page ${formatted} of selected total`:
-              format==="page"?`Page ${formatted}`:formatted;
-            label=`${prefix}${base}${suffix}`;
-          }catch(error){label=error.message;}
+        let label="",issue="";
+        try{
+          if(!Number.isSafeInteger(start)||start<1)throw new Error("Enter a positive starting number.");
+          let number=start,total="selected total";
+          if(previewDocument){
+            const numberedPages=getNumberedPageIndices(previewDocument.numPages);
+            const index=numberedPages.indexOf(Number(container.querySelector(`#${id}-preview-page`).value)-1);
+            if(index<0)throw new Error("Choose a preview page included in the selected range.");
+            number+=index;
+            total=numberedPages.length;
+          }
+          const formatted=formatPdfPageNumber(number,format);
+          const base=format==="page-total"?`Page ${formatted} of ${total}`:
+            format==="page"?`Page ${formatted}`:formatted;
+          label=`${prefix}${base}${suffix}`;
+        }catch(error){
+          issue=error.message||"Number preview unavailable.";
         }
         const position=container.querySelector(`#${id}-position`);
-        const color=container.querySelector(`#${id}-color`).value;
         const preview=container.querySelector(`#${id}-preview`);
         const skipFirst=container.querySelector(`#${id}-skip-first`).checked;
-        preview.textContent=`Preview: ${label} · ${position.options[position.selectedIndex].text} · ${skipFirst?"first selected page skipped":"all selected pages numbered"}`;
-        preview.style.color=color;
+        preview.textContent=issue?`Preview unavailable: ${issue}`:
+          `Preview: ${label} · ${position.options[position.selectedIndex].text} · ${skipFirst?"first selected page skipped":"all selected pages numbered"}`;
+        updatePositionMarker(issue?"":label);
+      }
+      async function renderPositionPage(pageNumber){
+        if(!previewDocument)return;
+        const revision=++previewRevision;
+        if(previewRenderTask){previewRenderTask.cancel();previewRenderTask=null;}
+        const stage=container.querySelector(`#${id}-position-stage`);
+        const canvas=container.querySelector(`#${id}-position-canvas`);
+        const status=container.querySelector(`#${id}-position-status`);
+        try{
+          const numberedPages=getNumberedPageIndices(previewDocument.numPages);
+          if(!numberedPages.length)throw new Error("No pages remain to number. Adjust the page range or cover-page setting.");
+          if(!numberedPages.includes(pageNumber-1))throw new Error("Choose a preview page included in the selected range.");
+          status.textContent="Rendering page preview…";
+          const page=await previewDocument.getPage(pageNumber);
+          if(revision!==previewRevision)return;
+          const baseViewport=page.getViewport({scale:1});
+          const scale=Math.min(680/baseViewport.width,480/baseViewport.height,1.25);
+          const viewport=page.getViewport({scale});
+          canvas.width=Math.ceil(viewport.width);
+          canvas.height=Math.ceil(viewport.height);
+          const context=canvas.getContext("2d");
+          if(!context)throw new Error("Canvas preview is unavailable in this browser.");
+          const task=page.render({canvasContext:context,viewport});
+          previewRenderTask=task;
+          await task.promise;
+          if(revision!==previewRevision)return;
+          stage.classList.remove("hidden");
+          status.textContent=`Page ${pageNumber} of ${previewDocument.numPages}. Click the page to choose the number position.`;
+          updateNumberPreview();
+        }catch(error){
+          if(revision!==previewRevision)return;
+          stage.classList.add("hidden");
+          status.textContent=`Page preview unavailable: ${error.message||"Could not render this page."}`;
+          updateNumberPreview();
+        }
+      }
+      async function showSelectedPositionPage(useFirstPage){
+        if(!previewDocument)return;
+        const revision=++previewRevision;
+        if(previewRenderTask){previewRenderTask.cancel();previewRenderTask=null;}
+        const pageInput=container.querySelector(`#${id}-preview-page`);
+        const status=container.querySelector(`#${id}-position-status`);
+        try{
+          const numberedPages=getNumberedPageIndices(previewDocument.numPages);
+          if(!numberedPages.length)throw new Error("No pages remain to number. Adjust the page range or cover-page setting.");
+          let pageIndex=Number(pageInput.value)-1;
+          if(useFirstPage||!numberedPages.includes(pageIndex))pageIndex=numberedPages[0];
+          pageInput.value=String(pageIndex+1);
+          await renderPositionPage(pageIndex+1);
+        }catch(error){
+          if(revision!==previewRevision)return;
+          container.querySelector(`#${id}-position-stage`).classList.add("hidden");
+          status.textContent=error.message||"Choose a valid page range.";
+          updateNumberPreview();
+        }
+      }
+      async function loadNumberingPreview(file){
+        const picker=container.querySelector(`#${id}-position-picker`);
+        const customOption=container.querySelector(`#${id}-position`).querySelector('option[value="custom"]');
+        const pageInput=container.querySelector(`#${id}-preview-page`);
+        const status=container.querySelector(`#${id}-position-status`);
+        const revision=++previewRevision;
+        if(previewRenderTask){previewRenderTask.cancel();previewRenderTask=null;}
+        if(previewDocument){previewDocument.destroy();previewDocument=null;}
+        picker.classList.toggle("hidden",!file);
+        customOption.disabled=true;
+        pageInput.disabled=true;
+        container.querySelector(`#${id}-position-stage`).classList.add("hidden");
+        if(!file){
+          if(container.querySelector(`#${id}-position`).value==="custom")container.querySelector(`#${id}-position`).value="bottom-center";
+          status.textContent="Choose a PDF to preview a page.";
+          updateNumberPreview();
+          return;
+        }
+        status.textContent="Loading PDF page preview…";
+        try{
+          if(typeof pdfjsLib==="undefined")throw new Error("The PDF page preview library failed to load.");
+          if(!pdfjsLib.GlobalWorkerOptions.workerSrc){
+            pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          }
+          const loading=pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())});
+          const loadedDocument=await loading.promise;
+          if(revision!==previewRevision){loadedDocument.destroy();return;}
+          previewDocument=loadedDocument;
+          customOption.disabled=false;
+          pageInput.disabled=false;
+          pageInput.max=String(loadedDocument.numPages);
+          pageInput.value="1";
+          await showSelectedPositionPage(true);
+        }catch(error){
+          if(revision!==previewRevision)return;
+          status.textContent=`Page preview unavailable: ${error.message||"Could not load this PDF."} Use a preset position instead.`;
+          if(container.querySelector(`#${id}-position`).value==="custom")container.querySelector(`#${id}-position`).value="bottom-center";
+          updateNumberPreview();
+        }
       }
       if(mode==="number"){
-        [`${id}-text`,`${id}-format`,`${id}-position`,`${id}-size`,`${id}-margin`,`${id}-color`,`${id}-font`,`${id}-prefix`,`${id}-suffix`,`${id}-skip-first`].forEach(controlId=>{
+        [`${id}-text`,`${id}-range`,`${id}-format`,`${id}-position`,`${id}-size`,`${id}-margin`,`${id}-color`,`${id}-font`,`${id}-prefix`,`${id}-suffix`,`${id}-skip-first`].forEach(controlId=>{
           const control=container.querySelector(`#${controlId}`);
           control.addEventListener("input",updateNumberPreview);
           control.addEventListener("change",updateNumberPreview);
         });
+        fileInput.addEventListener("change",()=>loadNumberingPreview(fileInput.files&&fileInput.files[0]));
+        container.querySelector(`#${id}-range`).addEventListener("change",()=>showSelectedPositionPage(true));
+        container.querySelector(`#${id}-skip-first`).addEventListener("change",()=>showSelectedPositionPage(true));
+        container.querySelector(`#${id}-preview-page`).addEventListener("change",event=>renderPositionPage(Number(event.target.value)));
+        container.querySelector(`#${id}-position-stage`).addEventListener("pointerdown",event=>{
+          if(!previewDocument)return;
+          const canvas=container.querySelector(`#${id}-position-canvas`),rect=canvas.getBoundingClientRect();
+          if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
+          event.preventDefault();
+          customX=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+          customY=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
+          container.querySelector(`#${id}-position`).value="custom";
+          updateNumberPreview();
+        });
+        container._cleanup=()=>{
+          previewRevision++;
+          if(previewRenderTask){previewRenderTask.cancel();previewRenderTask=null;}
+          if(previewDocument){previewDocument.destroy();previewDocument=null;}
+        };
         updateNumberPreview();
       }
       function updateWatermarkPreview(){
@@ -752,9 +933,16 @@ window.KE = window.KE || {};
               const textWidth=font.widthOfTextAtSize(label,size);
               if(textWidth>width-margin*2)throw new Error(`The number label does not fit on page ${pageIndex+1}. Reduce its text, font size or margin.`);
               if(height<size+margin*2)throw new Error(`The selected margin and font size do not fit on page ${pageIndex+1}.`);
-              const horizontal=position.endsWith("left")?"left":position.endsWith("right")?"right":"center";
-              const x=horizontal==="left"?margin:horizontal==="right"?width-margin-textWidth:(width-textWidth)/2;
-              const y=position.startsWith("top")?height-margin-size:margin;
+              let x,y;
+              if(position==="custom"){
+                const custom=calculatePdfNumberPosition(width,height,textWidth,size,margin,customX,customY);
+                x=custom.x;
+                y=custom.y;
+              }else{
+                const horizontal=position.endsWith("left")?"left":position.endsWith("right")?"right":"center";
+                x=horizontal==="left"?margin:horizontal==="right"?width-margin-textWidth:(width-textWidth)/2;
+                y=position.startsWith("top")?height-margin-size:margin;
+              }
               page.drawText(label,{x,y,size,font,color});
             });
             result.textContent=`Numbered ${numberablePageCount} of ${pages.length} page(s), starting at ${start}${skipFirst?"; skipped the first selected page":""}. Preview the PDF and select Download file to save it.`;
