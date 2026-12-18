@@ -5,7 +5,7 @@
    (PDF.js, pdf-lib, pdfmake, Tesseract, QR/Barcode) still require
    an internet connection the first time they load.
    ============================================ */
-const CACHE_NAME = "ke-tools-v66";
+const CACHE_NAME = "ke-tools-v67";
 const UPDATE_PROMPT_CACHE_VERSION = 59;
 const CORE_ASSETS = [
   "./",

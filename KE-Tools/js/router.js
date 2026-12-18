@@ -505,7 +505,7 @@ KE.Router = (function(){
       "pdf-editor":"Add text, highlights, drawings, signatures or images, then reorder or delete pages before exporting.",
       "write-document":"Write and format a document in your browser, then export it as a PDF.",
       "pdf-compress":"Optimize PDF structure or reduce file size by rasterizing pages at a selected image quality.",
-      "scan-to-pdf":"Use your phone camera or select page photos, enhance them, and combine them into a PDF.",
+      "scan-to-pdf":"Capture multiple pages in one camera session, arrange or rotate scans, enhance them, and export a numbered PDF.",
       "pdf-ocr":"Recognize text in PDF pages or images locally with browser-based OCR.",
       "pdf-password-protect":"Create an encrypted PDF with an open password. Pages are rasterized, so text and forms are not preserved.",
       qr:"Generate a QR code for a URL, text, Wi-Fi, email, phone, SMS, vCard or location.",

@@ -68,3 +68,12 @@ test("builds a password-protected PDF definition with page breaks", () => {
   assert.equal(definition.content[0].pageBreak, "after");
   assert.equal(definition.content[1].pageBreak, undefined);
 });
+
+test("swaps scanned image dimensions for quarter-turn rotations", () => {
+  const getSize = KE.PdfCore.getScannerCanvasSize;
+  assert.deepEqual(JSON.parse(JSON.stringify(getSize(1200, 800, 0))), {width:1200, height:800});
+  assert.deepEqual(JSON.parse(JSON.stringify(getSize(1200, 800, 90))), {width:800, height:1200});
+  assert.deepEqual(JSON.parse(JSON.stringify(getSize(1200, 800, 270))), {width:800, height:1200});
+  assert.deepEqual(JSON.parse(JSON.stringify(getSize(1200, 800, 180))), {width:1200, height:800});
+  assert.throws(() => getSize(1200, 800, 45), /valid scanned image size and rotation/);
+});

@@ -136,7 +136,17 @@ window.KE = window.KE || {};
     };
   }
 
-  KE.PdfCore = {pointerToPagePoint, makeShapeAnnotation, validatePassword, buildProtectedDefinition};
+  function getScannerCanvasSize(width, height, rotation){
+    if(!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0 ||
+      ![0, 90, 180, 270].includes(rotation)){
+      throw new Error("Choose a valid scanned image size and rotation.");
+    }
+    return rotation === 90 || rotation === 270
+      ? {width:height, height:width}
+      : {width, height};
+  }
+
+  KE.PdfCore = {pointerToPagePoint, makeShapeAnnotation, validatePassword, buildProtectedDefinition, getScannerCanvasSize};
 
   function registerEditor(){
     KE.registerTool("pdf-editor", function(container){
@@ -765,53 +775,265 @@ window.KE = window.KE || {};
   function registerScanner(){
     KE.registerTool("scan-to-pdf", function(container){
       container.innerHTML = `
-        
-        <div class="form-group"><label for="scan-to-pdf-files">Take or choose page photos</label><input id="scan-to-pdf-files" type="file" accept="image/*" capture="environment" multiple></div>
+        <div class="helper-text">Keep the camera open while you capture every page. You can also add several photos from your device.</div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" id="scan-to-pdf-camera-start">Open camera</button>
+          <button type="button" class="btn btn-accent" id="scan-to-pdf-camera-capture" disabled>Capture page</button>
+          <button type="button" class="btn btn-ghost" id="scan-to-pdf-camera-stop" disabled>Close camera</button>
+        </div>
+        <video id="scan-to-pdf-camera" class="scan-camera-preview hidden" autoplay playsinline muted aria-label="Live camera preview"></video>
+        <div class="helper-text" id="scan-to-pdf-camera-status" role="status" aria-live="polite">Camera is closed. You can still add photos from your device.</div>
+        <div class="form-group"><label for="scan-to-pdf-files">Add photos from your device</label><input id="scan-to-pdf-files" type="file" accept="image/*" multiple></div>
         <div class="form-row">
           <div class="form-group"><label for="scan-to-pdf-size">Page size</label><select id="scan-to-pdf-size"><option value="a4">A4</option><option value="letter">Letter</option><option value="fit">Fit to photo</option></select></div>
+          <div class="form-group"><label for="scan-to-pdf-orientation">Page orientation</label><select id="scan-to-pdf-orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
           <div class="form-group"><label for="scan-to-pdf-filter">Document enhancement</label><select id="scan-to-pdf-filter"><option value="original">Original color</option><option value="gray">Grayscale</option><option value="contrast">High contrast</option></select></div>
-          <div class="form-group"><label for="scan-to-pdf-quality">Image quality</label><input id="scan-to-pdf-quality" type="range" min="0.5" max="0.95" step="0.05" value="0.85"></div>
+          <div class="form-group"><label for="scan-to-pdf-margin">Page margin (points)</label><input id="scan-to-pdf-margin" type="number" min="0" max="48" step="4" value="24"></div>
+          <div class="form-group"><label for="scan-to-pdf-quality">Image quality <output id="scan-to-pdf-quality-value">85%</output></label><input id="scan-to-pdf-quality" type="range" min="0.5" max="0.95" step="0.05" value="0.85"></div>
         </div>
-        <div class="helper-text" id="scan-to-pdf-list">Select one or more images. Each image becomes a page in the PDF.</div>
+        <div class="scan-numbering-options">
+          <label class="scan-option"><input id="scan-to-pdf-page-numbers" type="checkbox"> Add page numbers</label>
+          <div class="form-group"><label for="scan-to-pdf-number-position">Number position</label><select id="scan-to-pdf-number-position"><option value="center">Bottom center</option><option value="left">Bottom left</option><option value="right">Bottom right</option></select></div>
+        </div>
+        <section class="scan-page-manager" aria-label="Scanned pages">
+          <div class="scan-page-manager-header"><strong>Pages (<span id="scan-to-pdf-count">0</span>)</strong><button type="button" class="btn btn-ghost btn-sm" id="scan-to-pdf-clear" disabled>Remove all</button></div>
+          <div class="scan-page-grid" id="scan-to-pdf-pages" aria-live="polite"></div>
+          <div class="helper-text" id="scan-to-pdf-list">Capture pages or add photos to begin. Reorder, rotate, or remove pages before creating the PDF.</div>
+        </section>
         <div class="btn-row"><button type="button" class="btn btn-accent" id="scan-to-pdf-run">Create scanned PDF</button></div>
         <div id="scan-to-pdf-status" aria-live="polite"></div>`;
       const filesInput = container.querySelector("#scan-to-pdf-files");
       const list = container.querySelector("#scan-to-pdf-list");
       const status = container.querySelector("#scan-to-pdf-status");
-      filesInput.addEventListener("change", () => {
-        const names = Array.from(filesInput.files).map(file => file.name);
-        list.textContent = names.length ? `${names.length} page photo(s): ${names.join(", ")}` : "Select one or more images.";
+      const pageGrid = container.querySelector("#scan-to-pdf-pages");
+      const pageCount = container.querySelector("#scan-to-pdf-count");
+      const clearButton = container.querySelector("#scan-to-pdf-clear");
+      const camera = container.querySelector("#scan-to-pdf-camera");
+      const cameraStart = container.querySelector("#scan-to-pdf-camera-start");
+      const cameraCapture = container.querySelector("#scan-to-pdf-camera-capture");
+      const cameraStop = container.querySelector("#scan-to-pdf-camera-stop");
+      const cameraStatus = container.querySelector("#scan-to-pdf-camera-status");
+      const pages = [];
+      let cameraStream = null;
+      let cameraRequest = 0;
+      let captureCount = 0;
+
+      function addPage(blob, name, render = true){
+        pages.push({blob, name, rotation:0, previewUrl:URL.createObjectURL(blob)});
+        if(render)renderPages();
+      }
+
+      function renderPages(){
+        pageGrid.replaceChildren();
+        pageCount.textContent = String(pages.length);
+        clearButton.disabled = pages.length === 0;
+        if(!pages.length){
+          list.textContent = "Capture pages or add photos to begin. Reorder, rotate, or remove pages before creating the PDF.";
+          return;
+        }
+        list.textContent = `${pages.length} page(s) ready. Use the controls on each thumbnail to arrange your document.`;
+        pages.forEach((page, index) => {
+          const card = document.createElement("article");
+          card.className = "scan-page-card";
+          const image = document.createElement("img");
+          image.className = "scan-page-thumbnail";
+          image.src = page.previewUrl;
+          image.alt = `Preview of page ${index + 1}`;
+          image.style.transform = `rotate(${page.rotation}deg)`;
+          const imageWrap = document.createElement("div");
+          imageWrap.className = "scan-page-image-wrap";
+          imageWrap.appendChild(image);
+          const title = document.createElement("div");
+          title.className = "scan-page-title";
+          title.textContent = `Page ${index + 1} · ${page.name}`;
+          const actions = document.createElement("div");
+          actions.className = "scan-page-actions";
+          const moveUp = U.el("button", {type:"button", class:"btn btn-ghost btn-sm", "aria-label":`Move page ${index + 1} up`}, "Up");
+          moveUp.disabled = index === 0;
+          moveUp.addEventListener("click", () => movePage(index, -1));
+          const moveDown = U.el("button", {type:"button", class:"btn btn-ghost btn-sm", "aria-label":`Move page ${index + 1} down`}, "Down");
+          moveDown.disabled = index === pages.length - 1;
+          moveDown.addEventListener("click", () => movePage(index, 1));
+          const rotate = U.el("button", {type:"button", class:"btn btn-ghost btn-sm", "aria-label":`Rotate page ${index + 1}`}, "Rotate");
+          rotate.addEventListener("click", () => {
+            pages[index].rotation = (pages[index].rotation + 90) % 360;
+            renderPages();
+          });
+          const remove = U.el("button", {type:"button", class:"btn btn-ghost btn-sm btn-danger", "aria-label":`Remove page ${index + 1}`}, "Remove");
+          remove.addEventListener("click", () => removePage(index));
+          actions.append(moveUp, moveDown, rotate, remove);
+          card.append(imageWrap, title, actions);
+          pageGrid.appendChild(card);
+        });
+      }
+
+      function movePage(index, direction){
+        const nextIndex = index + direction;
+        if(nextIndex < 0 || nextIndex >= pages.length)return;
+        [pages[index], pages[nextIndex]] = [pages[nextIndex], pages[index]];
+        renderPages();
+      }
+
+      function removePage(index){
+        const [page] = pages.splice(index, 1);
+        if(page)URL.revokeObjectURL(page.previewUrl);
+        renderPages();
+      }
+
+      function stopCamera(message){
+        cameraRequest++;
+        if(cameraStream){
+          cameraStream.getTracks().forEach(track => track.stop());
+          cameraStream = null;
+        }
+        camera.pause();
+        camera.srcObject = null;
+        camera.classList.add("hidden");
+        cameraStart.disabled = false;
+        cameraCapture.disabled = true;
+        cameraStop.disabled = true;
+        cameraStatus.textContent = message || "Camera is closed. You can still add photos from your device.";
+      }
+
+      cameraStart.addEventListener("click", async () => {
+        if(cameraStream)return;
+        const request = ++cameraRequest;
+        let openedStream = null;
+        cameraStart.disabled = true;
+        cameraStatus.textContent = "Requesting camera access…";
+        try{
+          if(!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function"){
+            throw new Error("Camera access requires a supported browser and a secure connection. You can still add photos from your device.");
+          }
+          const stream = openedStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}, audio:false});
+          if(request !== cameraRequest || !container.isConnected){
+            stream.getTracks().forEach(track => track.stop());
+            return;
+          }
+          cameraStream = stream;
+          stream.getVideoTracks().forEach(track => track.addEventListener("ended", () => {
+            if(cameraStream === stream)stopCamera("Camera disconnected. You can still add photos from your device.");
+          }, {once:true}));
+          camera.srcObject = stream;
+          camera.classList.remove("hidden");
+          await camera.play();
+          cameraCapture.disabled = false;
+          cameraStop.disabled = false;
+          cameraStatus.textContent = "Camera ready. Capture each page; the camera will stay open.";
+        }catch(error){
+          if(openedStream){
+            openedStream.getTracks().forEach(track => track.stop());
+            if(cameraStream === openedStream)cameraStream = null;
+            camera.srcObject = null;
+            camera.classList.add("hidden");
+            cameraCapture.disabled = true;
+            cameraStop.disabled = true;
+          }
+          const message = error.name === "NotAllowedError"
+            ? "Camera permission was denied. Allow camera access and try again, or add photos from your device."
+            : error.name === "NotFoundError"
+              ? "No camera was found. You can still add photos from your device."
+              : error.message || "Could not open the camera. Check browser permissions and try again.";
+          cameraStatus.textContent = message;
+          U.toast(message, "error");
+        }finally{
+          if(request === cameraRequest)cameraStart.disabled = Boolean(cameraStream);
+        }
       });
-      container.querySelector("#scan-to-pdf-run").addEventListener("click", async () => {
+
+      cameraCapture.addEventListener("click", async () => {
+        if(!cameraStream || !camera.videoWidth || !camera.videoHeight){
+          const message = "Wait for the camera preview before capturing a page.";
+          cameraStatus.textContent = message;
+          U.toast(message, "error");
+          return;
+        }
+        cameraCapture.disabled = true;
+        try{
+          const canvas = document.createElement("canvas");
+          canvas.width = camera.videoWidth;
+          canvas.height = camera.videoHeight;
+          const context = canvas.getContext("2d");
+          if(!context)throw new Error("Camera capture is unavailable in this browser.");
+          context.drawImage(camera, 0, 0, canvas.width, canvas.height);
+          const blob = await canvasJpeg(canvas, 0.92);
+          canvas.width = 0;
+          canvas.height = 0;
+          captureCount++;
+          addPage(blob, `Camera ${captureCount}`);
+          cameraStatus.textContent = `Captured page ${pages.length}. The camera is still ready for the next page.`;
+        }catch(error){
+          const message = error.message || "Could not capture this page.";
+          cameraStatus.textContent = message;
+          U.toast(message, "error");
+        }finally{
+          cameraCapture.disabled = !cameraStream;
+        }
+      });
+      cameraStop.addEventListener("click", () => stopCamera());
+
+      filesInput.addEventListener("change", () => {
         const files = Array.from(filesInput.files || []);
-        if(!files.length){ U.toast("Take or choose at least one page photo.", "error"); return; }
+        const images = files.filter(file => file.type.startsWith("image/"));
+        images.forEach(file => addPage(file, file.name || `Photo ${pages.length + 1}`, false));
+        if(images.length)renderPages();
+        if(images.length !== files.length){
+          const message = "Some selected files were skipped because they are not images.";
+          cameraStatus.textContent = message;
+          U.toast(message, "error");
+        }
+        filesInput.value = "";
+      });
+      clearButton.addEventListener("click", () => {
+        pages.forEach(page => URL.revokeObjectURL(page.previewUrl));
+        pages.length = 0;
+        renderPages();
+      });
+      container.querySelector("#scan-to-pdf-quality").addEventListener("input", event => {
+        container.querySelector("#scan-to-pdf-quality-value").textContent = `${Math.round(Number(event.target.value) * 100)}%`;
+      });
+      container.querySelector("#scan-to-pdf-size").addEventListener("change", event => {
+        container.querySelector("#scan-to-pdf-orientation").disabled = event.target.value === "fit";
+      });
+
+      container.querySelector("#scan-to-pdf-run").addEventListener("click", async () => {
+        if(!pages.length){ U.toast("Capture or add at least one page photo.", "error"); return; }
         const run = container.querySelector("#scan-to-pdf-run");
         run.disabled = true;
         try{
           const pdf = getPdfLib();
           const output = await pdf.PDFDocument.create();
           const sizeKey = container.querySelector("#scan-to-pdf-size").value;
+          const orientation = container.querySelector("#scan-to-pdf-orientation").value;
           const filter = container.querySelector("#scan-to-pdf-filter").value;
           const quality = Number(container.querySelector("#scan-to-pdf-quality").value);
-          for(let index = 0; index < files.length; index++){
-            status.textContent = `Preparing scan ${index + 1} of ${files.length}…`;
-            const image = await U.loadImage(await U.readFileAsDataURL(files[index]));
+          const margin = Number(container.querySelector("#scan-to-pdf-margin").value);
+          const selectedPages = pages.slice();
+          if(!Number.isFinite(quality) || quality < 0.5 || quality > 0.95)throw new Error("Image quality must be from 50% to 95%.");
+          if(!Number.isFinite(margin) || margin < 0 || margin > 48)throw new Error("Page margin must be from 0 to 48 points.");
+          for(let index = 0; index < selectedPages.length; index++){
+            const scannedPage = selectedPages[index];
+            status.textContent = `Preparing page ${index + 1} of ${selectedPages.length}…`;
+            const image = await U.loadImage(await U.readFileAsDataURL(scannedPage.blob));
+            const dimensions = getScannerCanvasSize(image.naturalWidth, image.naturalHeight, scannedPage.rotation);
             const canvas = document.createElement("canvas");
-            canvas.width = image.naturalWidth;
-            canvas.height = image.naturalHeight;
+            canvas.width = dimensions.width;
+            canvas.height = dimensions.height;
             const context = canvas.getContext("2d");
             if(!context) throw new Error("Canvas image processing is unavailable.");
             context.filter = filter === "gray" ? "grayscale(1)" : filter === "contrast" ? "grayscale(1) contrast(1.35)" : "none";
-            context.drawImage(image, 0, 0);
+            context.translate(canvas.width / 2, canvas.height / 2);
+            context.rotate(scannedPage.rotation * Math.PI / 180);
+            context.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2);
             const blob = await canvasJpeg(canvas, quality);
             const embedded = await output.embedJpg(await blob.arrayBuffer());
-            const margin = 24;
             let pageWidth, pageHeight;
             if(sizeKey === "fit"){
               pageWidth = embedded.width + margin * 2;
               pageHeight = embedded.height + margin * 2;
             }else{
               [pageWidth, pageHeight] = PAGE_SIZES[sizeKey];
+              if(orientation === "landscape")[pageWidth, pageHeight] = [pageHeight, pageWidth];
             }
             const page = output.addPage([pageWidth, pageHeight]);
             const availableWidth = Math.max(1, pageWidth - margin * 2);
@@ -822,9 +1044,25 @@ window.KE = window.KE || {};
             canvas.width = 0;
             canvas.height = 0;
           }
+          const addNumbers = container.querySelector("#scan-to-pdf-page-numbers").checked;
+          if(addNumbers){
+            const font = await output.embedFont(pdf.StandardFonts.Helvetica);
+            const position = container.querySelector("#scan-to-pdf-number-position").value;
+            output.getPages().forEach((page, index) => {
+              const label = `${index + 1} / ${selectedPages.length}`;
+              const size = 10;
+              const textWidth = font.widthOfTextAtSize(label, size);
+              const {width, height} = page.getSize();
+              const x = position === "left" ? margin
+                : position === "right" ? width - margin - textWidth
+                  : (width - textWidth) / 2;
+              page.drawText(label, {x:Math.max(0, Math.min(width - textWidth, x)), y:Math.min(height - size, margin + 6), size, font, color:pdf.rgb(0.2, 0.2, 0.2)});
+            });
+          }
           const bytes = await output.save();
           const blob = new Blob([bytes], {type:"application/pdf"});
-          showDownload(status, "scanned-document.pdf", blob, `Created ${files.length} page(s) · ${U.formatBytes(blob.size)}.`);
+          const detail = `Created ${selectedPages.length} page(s) · ${sizeKey === "fit" ? "fit to photo" : `${sizeKey.toUpperCase()} ${orientation}`} · ${filter === "original" ? "original color" : filter === "gray" ? "grayscale" : "high contrast"} · ${U.formatBytes(blob.size)}${addNumbers ? " · page numbers added" : ""}.`;
+          showDownload(status, "scanned-document.pdf", blob, detail);
         }catch(error){
           status.textContent = error.message || "Could not create the scanned PDF.";
           U.toast(status.textContent, "error");
@@ -832,6 +1070,10 @@ window.KE = window.KE || {};
           run.disabled = false;
         }
       });
+      container._cleanup = () => {
+        stopCamera();
+        pages.forEach(page => URL.revokeObjectURL(page.previewUrl));
+      };
     });
   }
 

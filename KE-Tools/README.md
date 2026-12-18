@@ -119,8 +119,12 @@ The PDF Editor adds text, highlights, drawn marks, signatures and images,
 and can reorder or remove pages before export. Write Document supports common
 inline formatting, headings and lists. PDF Compressor offers structural
 rewriting or lossy page rasterization; rasterized text is no longer searchable.
-Scan to PDF accepts camera photos on supported phones. OCR runs locally using
-Tesseract.js, but downloads language data the first time a language is used.
+Scan to PDF supports repeated in-page camera captures and multiple uploaded
+photos. Arrange pages, rotate or remove individual scans, choose page size,
+orientation, margins and image enhancement, and optionally add page numbers.
+Camera access requires browser permission and a secure connection (HTTPS or
+localhost). OCR runs locally using Tesseract.js, but downloads language data
+the first time a language is used.
 Password Protect PDF creates an encrypted PDF by rasterizing the source pages;
 it does not preserve selectable text, forms, links, or mixed page sizes. Keep
 the original document.
