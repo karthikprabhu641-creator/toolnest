@@ -5,7 +5,7 @@
    (PDF.js, pdf-lib, pdfmake, Tesseract, QR/Barcode) still require
    an internet connection the first time they load.
    ============================================ */
-const CACHE_NAME = "ke-tools-v47";
+const CACHE_NAME = "ke-tools-v48";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -82,6 +82,7 @@ const CORE_ASSETS = [
   "./tools/games/chess-engine.js",
   "./tools/games/chess.js",
   "./tools/games/chess.css",
+  "./tools/games/more-games.js",
   "./tools/extra-tools.js",
   "./assets/toolnest-logo-192.png",
   "./assets/toolnest-logo-512.png",

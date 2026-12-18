@@ -186,6 +186,11 @@ KE.Registry = [
   { id:"playing-card", name:"Playing Card Draw", cat:"games", catLabel:"Games", icon:"game", kw:"playing card random draw deck" },
   { id:"reaction-test", name:"Reaction Time Test", cat:"games", catLabel:"Games", icon:"activity", kw:"reaction test reflex speed" },
   { id:"higher-lower", name:"Higher or Lower", cat:"games", catLabel:"Games", icon:"game", kw:"higher lower guessing game number" },
+  { id:"game-2048", name:"2048", cat:"games", catLabel:"Games", icon:"game", kw:"2048 puzzle merge numbers swipe" },
+  { id:"snake-game", name:"Snake", cat:"games", catLabel:"Games", icon:"game", kw:"snake arcade game grid" },
+  { id:"minesweeper", name:"Minesweeper", cat:"games", catLabel:"Games", icon:"game", kw:"minesweeper puzzle mines flags" },
+  { id:"word-guess", name:"Word Guess", cat:"games", catLabel:"Games", icon:"game", kw:"word guess wordle 5 letter puzzle" },
+  { id:"simon-says", name:"Simon Says", cat:"games", catLabel:"Games", icon:"game", kw:"simon says memory sequence colors" },
 ];
 
 KE.CATEGORY_ORDER = [
