@@ -43,6 +43,7 @@ test("parses timed SRT captions and rejects malformed subtitle files", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(cues)), [{start:1.25, end:2.5, text:"Hello there!"}]);
   assert.throws(() => video.parseSrt("not an SRT file"), /No valid SRT/);
   assert.throws(() => video.parseSrt("1\n00:00:03,000 --> 00:00:02,000\nBad cue"), /valid time range/);
+  assert.throws(() => video.parseSrt("1\n00:99:03,000 --> 00:99:04,000\nBad time"), /Invalid subtitle time/);
 });
 
 test("quantizes colors to the GIF 3-3-2 palette", () => {

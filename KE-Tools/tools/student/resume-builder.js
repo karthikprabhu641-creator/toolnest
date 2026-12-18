@@ -4,6 +4,7 @@
 window.KE = window.KE || {};
 
 KE.registerTool("resume-builder", function(container){
+  const U = KE.Utils;
   const sections = {
     education:{
       title:"Education",
@@ -31,12 +32,47 @@ KE.registerTool("resume-builder", function(container){
         {key:"details",label:"What you built",multiline:true,placeholder:"Describe the project and its impact"},
       ],
     },
+    certifications:{
+      title:"Certifications",
+      fields:[
+        {key:"name",label:"Certification",placeholder:"AWS Cloud Practitioner"},
+        {key:"organization",label:"Issuing organization",placeholder:"Amazon Web Services"},
+        {key:"dates",label:"Date or expiry",placeholder:"2025"},
+        {key:"details",label:"Details",multiline:true,placeholder:"Credential ID or relevant details"},
+      ],
+    },
+    volunteering:{
+      title:"Volunteering",
+      fields:[
+        {key:"role",label:"Role",placeholder:"Volunteer tutor"},
+        {key:"organization",label:"Organization",placeholder:"Community learning center"},
+        {key:"dates",label:"Dates",placeholder:"2024 – Present"},
+        {key:"details",label:"Contributions",multiline:true,placeholder:"Describe your contributions (one per line)"},
+      ],
+    },
+    awards:{
+      title:"Awards",
+      fields:[
+        {key:"name",label:"Award",placeholder:"Dean's List"},
+        {key:"organization",label:"Organization",placeholder:"University"},
+        {key:"dates",label:"Date",placeholder:"2025"},
+        {key:"details",label:"Details",multiline:true,placeholder:"Why it was awarded or selection criteria"},
+      ],
+    },
   };
+  const sectionOrder = Object.keys(sections);
+  const defaultTemplate = "classic";
+  const themeAccent = window.getComputedStyle
+    ? window.getComputedStyle(document.documentElement).getPropertyValue("--blue").trim()
+    : "";
+  const defaultAccent = /^#[\da-f]{6}$/i.test(themeAccent) ? themeAccent : "#df6647";
   let entrySequence = 0;
+  let photoDataUrl = "";
+  let photoRevision = 0;
 
   container.innerHTML = `
     <div class="resume-builder-toolbar">
-      <p class="helper-text">Fill in the sections you want. Choose Print / Save PDF to export your resume.</p>
+      <p class="helper-text">Choose a template, customize the design, and use Print / Save PDF to export.</p>
       <div class="btn-row">
         <button type="button" class="btn btn-accent" id="resume-print">Print / Save PDF</button>
         <button type="button" class="btn btn-ghost" id="resume-clear">Clear form</button>
@@ -44,6 +80,31 @@ KE.registerTool("resume-builder", function(container){
     </div>
     <div class="resume-builder-layout">
       <div class="resume-builder-form">
+        <section class="resume-builder-group">
+          <h3>Design and template</h3>
+          <div class="form-row">
+            <div class="form-group"><label for="resume-template">Template</label><select id="resume-template">
+              <option value="classic">Classic</option><option value="modern">Modern</option>
+              <option value="minimal">Minimal</option><option value="academic">Academic</option>
+            </select></div>
+            <div class="form-group"><label for="resume-accent">Accent color</label><input id="resume-accent" type="color" value="${defaultAccent}"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label for="resume-font">Font</label><select id="resume-font">
+              <option value="Arial, Helvetica, sans-serif">Arial</option>
+              <option value="Georgia, 'Times New Roman', serif">Georgia</option>
+              <option value="'Trebuchet MS', Arial, sans-serif">Trebuchet</option>
+            </select></div>
+            <div class="form-group"><label for="resume-density">Text size</label><select id="resume-density">
+              <option value="compact">Compact</option><option value="regular" selected>Regular</option>
+              <option value="large">Large</option>
+            </select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label for="resume-photo">Profile photo (optional, max 5 MB)</label><input id="resume-photo" type="file" accept="image/png,image/jpeg,image/webp"></div>
+            <div class="form-group resume-photo-action"><label>&nbsp;</label><button type="button" class="btn btn-ghost btn-sm" id="resume-photo-remove" disabled>Remove photo</button></div>
+          </div>
+        </section>
         <section class="resume-builder-group">
           <h3>Personal details</h3>
           <div class="form-row">
@@ -58,22 +119,38 @@ KE.registerTool("resume-builder", function(container){
             <div class="form-group"><label for="resume-location">Location</label><input id="resume-location" type="text" autocomplete="address-level2" placeholder="City, Country"></div>
             <div class="form-group"><label for="resume-link">Portfolio or LinkedIn</label><input id="resume-link" type="text" placeholder="https://..."></div>
           </div>
-          <div class="form-group"><label for="resume-summary">Summary</label><textarea id="resume-summary" rows="4" placeholder="A short introduction highlighting your strengths and goals"></textarea></div>
+          <div class="form-row">
+            <div class="form-group"><label for="resume-summary-title">Section heading</label><input id="resume-summary-title" type="text" value="Summary"></div>
+            <div class="form-group"><label for="resume-summary">Summary</label><textarea id="resume-summary" rows="4" placeholder="A short introduction highlighting your strengths and goals"></textarea></div>
+          </div>
         </section>
         <section class="resume-builder-group" data-resume-section="education">
-          <div class="resume-builder-group-heading"><h3>Education</h3><button type="button" class="btn btn-secondary btn-sm" data-resume-add="education">Add education</button></div>
+          <div class="resume-builder-group-heading"><input class="resume-section-title" type="text" data-resume-title="education" aria-label="Education section title" value="Education"><div class="resume-section-actions"><button type="button" class="btn btn-ghost btn-sm" data-resume-move="up" data-resume-type="education" aria-label="Move education section up" title="Move up">↑</button><button type="button" class="btn btn-ghost btn-sm" data-resume-move="down" data-resume-type="education" aria-label="Move education section down" title="Move down">↓</button><button type="button" class="btn btn-secondary btn-sm" data-resume-add="education">Add education</button></div></div>
           <div class="resume-entry-list" data-resume-list="education"></div>
         </section>
         <section class="resume-builder-group" data-resume-section="experience">
-          <div class="resume-builder-group-heading"><h3>Experience</h3><button type="button" class="btn btn-secondary btn-sm" data-resume-add="experience">Add experience</button></div>
+          <div class="resume-builder-group-heading"><input class="resume-section-title" type="text" data-resume-title="experience" aria-label="Experience section title" value="Experience"><div class="resume-section-actions"><button type="button" class="btn btn-ghost btn-sm" data-resume-move="up" data-resume-type="experience" aria-label="Move experience section up" title="Move up">↑</button><button type="button" class="btn btn-ghost btn-sm" data-resume-move="down" data-resume-type="experience" aria-label="Move experience section down" title="Move down">↓</button><button type="button" class="btn btn-secondary btn-sm" data-resume-add="experience">Add experience</button></div></div>
           <div class="resume-entry-list" data-resume-list="experience"></div>
         </section>
         <section class="resume-builder-group" data-resume-section="projects">
-          <div class="resume-builder-group-heading"><h3>Projects</h3><button type="button" class="btn btn-secondary btn-sm" data-resume-add="projects">Add project</button></div>
+          <div class="resume-builder-group-heading"><input class="resume-section-title" type="text" data-resume-title="projects" aria-label="Projects section title" value="Projects"><div class="resume-section-actions"><button type="button" class="btn btn-ghost btn-sm" data-resume-move="up" data-resume-type="projects" aria-label="Move projects section up" title="Move up">↑</button><button type="button" class="btn btn-ghost btn-sm" data-resume-move="down" data-resume-type="projects" aria-label="Move projects section down" title="Move down">↓</button><button type="button" class="btn btn-secondary btn-sm" data-resume-add="projects">Add project</button></div></div>
           <div class="resume-entry-list" data-resume-list="projects"></div>
+        </section>
+        <section class="resume-builder-group" data-resume-section="certifications">
+          <div class="resume-builder-group-heading"><input class="resume-section-title" type="text" data-resume-title="certifications" aria-label="Certifications section title" value="Certifications"><div class="resume-section-actions"><button type="button" class="btn btn-ghost btn-sm" data-resume-move="up" data-resume-type="certifications" aria-label="Move certifications section up" title="Move up">↑</button><button type="button" class="btn btn-ghost btn-sm" data-resume-move="down" data-resume-type="certifications" aria-label="Move certifications section down" title="Move down">↓</button><button type="button" class="btn btn-secondary btn-sm" data-resume-add="certifications">Add certification</button></div></div>
+          <div class="resume-entry-list" data-resume-list="certifications"></div>
+        </section>
+        <section class="resume-builder-group" data-resume-section="volunteering">
+          <div class="resume-builder-group-heading"><input class="resume-section-title" type="text" data-resume-title="volunteering" aria-label="Volunteering section title" value="Volunteering"><div class="resume-section-actions"><button type="button" class="btn btn-ghost btn-sm" data-resume-move="up" data-resume-type="volunteering" aria-label="Move volunteering section up" title="Move up">↑</button><button type="button" class="btn btn-ghost btn-sm" data-resume-move="down" data-resume-type="volunteering" aria-label="Move volunteering section down" title="Move down">↓</button><button type="button" class="btn btn-secondary btn-sm" data-resume-add="volunteering">Add volunteering</button></div></div>
+          <div class="resume-entry-list" data-resume-list="volunteering"></div>
+        </section>
+        <section class="resume-builder-group" data-resume-section="awards">
+          <div class="resume-builder-group-heading"><input class="resume-section-title" type="text" data-resume-title="awards" aria-label="Awards section title" value="Awards"><div class="resume-section-actions"><button type="button" class="btn btn-ghost btn-sm" data-resume-move="up" data-resume-type="awards" aria-label="Move awards section up" title="Move up">↑</button><button type="button" class="btn btn-ghost btn-sm" data-resume-move="down" data-resume-type="awards" aria-label="Move awards section down" title="Move down">↓</button><button type="button" class="btn btn-secondary btn-sm" data-resume-add="awards">Add award</button></div></div>
+          <div class="resume-entry-list" data-resume-list="awards"></div>
         </section>
         <section class="resume-builder-group">
           <h3>Skills</h3>
+          <div class="form-group"><label for="resume-skills-title">Section heading</label><input id="resume-skills-title" type="text" value="Skills"></div>
           <div class="form-group"><label for="resume-skills">Skills</label><textarea id="resume-skills" rows="3" placeholder="Separate skills with commas or new lines"></textarea></div>
         </section>
       </div>
@@ -130,15 +207,16 @@ KE.registerTool("resume-builder", function(container){
       const heading = document.createElement("div");
       heading.className = "resume-preview-entry-heading";
       const primary = type === "education" ? item.qualification || item.institution
-        : type === "experience" ? item.role || item.organization : item.name;
+        : type === "experience" || type === "volunteering" ? item.role || item.organization : item.name;
       addText(heading, "h3", primary);
       addText(heading, "span", item.dates, "resume-preview-dates");
       row.appendChild(heading);
       const secondary = type === "education" && item.qualification && item.institution
         ? item.institution
-        : type === "experience" && item.role && item.organization
+        : (type === "experience" || type === "volunteering") && item.role && item.organization
           ? item.organization
-          : type === "projects" ? item.technologies : "";
+          : type === "projects" ? item.technologies
+            : (type === "certifications" || type === "awards") ? item.organization : "";
       addText(row, "p", secondary, "resume-preview-subtitle");
       const details = item.details.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
       if(details.length){
@@ -154,38 +232,53 @@ KE.registerTool("resume-builder", function(container){
   function updatePreview(){
     const preview = container.querySelector("#resume-builder-print");
     preview.replaceChildren();
+    preview.dataset.template = container.querySelector("#resume-template").value;
+    preview.dataset.density = container.querySelector("#resume-density").value;
+    preview.style.setProperty("--resume-accent", container.querySelector("#resume-accent").value);
+    preview.style.fontFamily = container.querySelector("#resume-font").value;
     const header = document.createElement("header");
     header.className = "resume-page-header";
-    addText(header, "h1", container.querySelector("#resume-name").value || "Your Name", "resume-preview-name");
-    addText(header, "p", container.querySelector("#resume-headline").value || "Student Resume", "resume-preview-headline");
+    const headerContent = document.createElement("div");
+    headerContent.className = "resume-page-header-content";
+    addText(headerContent, "h1", container.querySelector("#resume-name").value || "Your Name", "resume-preview-name");
+    addText(headerContent, "p", container.querySelector("#resume-headline").value || "Student Resume", "resume-preview-headline");
     const contact = [
       container.querySelector("#resume-email").value,
       container.querySelector("#resume-phone").value,
       container.querySelector("#resume-location").value,
       container.querySelector("#resume-link").value,
     ].map(value => value.trim()).filter(Boolean);
-    addText(header, "p", contact.join("  |  "), "resume-preview-contact");
+    addText(headerContent, "p", contact.join("  |  "), "resume-preview-contact");
+    if(photoDataUrl){
+      const photo = document.createElement("img");
+      photo.className = "resume-preview-photo";
+      photo.src = photoDataUrl;
+      photo.alt = "Profile";
+      header.appendChild(photo);
+    }
+    header.appendChild(headerContent);
     preview.appendChild(header);
 
     const summary = container.querySelector("#resume-summary").value.trim();
     if(summary){
       const section = document.createElement("section");
       section.className = "resume-preview-section";
-      addText(section, "h2", "Summary");
+      addText(section, "h2", container.querySelector("#resume-summary-title").value || "Summary");
       addText(section, "p", summary, "resume-preview-summary");
       preview.appendChild(section);
     }
 
-    addResumeSection(preview, "Education", "education");
-    addResumeSection(preview, "Experience", "experience");
-    addResumeSection(preview, "Projects", "projects");
+    sectionOrder.forEach(type => {
+      const titleInput = container.querySelector(`[data-resume-title="${type}"]`);
+      addResumeSection(preview, titleInput.value.trim() || sections[type].title, type);
+    });
 
     const skills = container.querySelector("#resume-skills").value
       .split(/[,\n;]/).map(skill => skill.trim()).filter(Boolean);
     if(skills.length){
       const section = document.createElement("section");
       section.className = "resume-preview-section";
-      addText(section, "h2", "Skills");
+      addText(section, "h2", container.querySelector("#resume-skills-title").value || "Skills");
       addText(section, "p", skills.join("  ·  "), "resume-preview-skills");
       preview.appendChild(section);
     }
@@ -194,9 +287,32 @@ KE.registerTool("resume-builder", function(container){
   Object.keys(sections).forEach(type => {
     container.querySelector(`[data-resume-list="${type}"]`).appendChild(createEntry(type));
   });
+  function updateSectionOrderButtons(){
+    sectionOrder.forEach((type, index) => {
+      const up = container.querySelector(`[data-resume-move="up"][data-resume-type="${type}"]`);
+      const down = container.querySelector(`[data-resume-move="down"][data-resume-type="${type}"]`);
+      up.disabled = index === 0;
+      down.disabled = index === sectionOrder.length - 1;
+    });
+  }
+
   container.addEventListener("input", updatePreview);
+  ["#resume-template", "#resume-accent", "#resume-font", "#resume-density"].forEach(selector => {
+    container.querySelector(selector).addEventListener("change", updatePreview);
+  });
   container.addEventListener("click", event => {
     if(!(event.target instanceof Element)) return;
+    const moveButton = event.target.closest("[data-resume-move]");
+    if(moveButton){
+      const index = sectionOrder.indexOf(moveButton.dataset.resumeType);
+      const target = moveButton.dataset.resumeMove === "up" ? index - 1 : index + 1;
+      if(index >= 0 && target >= 0 && target < sectionOrder.length){
+        [sectionOrder[index], sectionOrder[target]] = [sectionOrder[target], sectionOrder[index]];
+        updateSectionOrderButtons();
+        updatePreview();
+      }
+      return;
+    }
     const addButton = event.target.closest("[data-resume-add]");
     if(addButton){
       const type = addButton.dataset.resumeAdd;
@@ -212,15 +328,60 @@ KE.registerTool("resume-builder", function(container){
       updatePreview();
     }
   });
+  container.querySelector("#resume-photo").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if(!file) return;
+    const revision = ++photoRevision;
+    if(!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024){
+      event.target.value = "";
+      U.toast("Choose a PNG, JPEG, or WebP photo smaller than 5 MB.", "error");
+      return;
+    }
+    try{
+      const dataUrl = await U.readFileAsDataURL(file);
+      await U.loadImage(dataUrl);
+      if(revision !== photoRevision) return;
+      photoDataUrl = dataUrl;
+      container.querySelector("#resume-photo-remove").disabled = false;
+      updatePreview();
+    }catch(error){
+      if(revision !== photoRevision) return;
+      photoDataUrl = "";
+      event.target.value = "";
+      U.toast(error.message || "Could not load that photo.", "error");
+    }
+  });
+  container.querySelector("#resume-photo-remove").addEventListener("click", () => {
+    photoRevision++;
+    photoDataUrl = "";
+    container.querySelector("#resume-photo").value = "";
+    container.querySelector("#resume-photo-remove").disabled = true;
+    updatePreview();
+  });
   container.querySelector("#resume-print").addEventListener("click", () => window.print());
   container.querySelector("#resume-clear").addEventListener("click", () => {
+    photoRevision++;
     container.querySelectorAll(".resume-builder-form input, .resume-builder-form textarea")
       .forEach(field => { field.value = ""; });
+    container.querySelector("#resume-template").value = defaultTemplate;
+    container.querySelector("#resume-accent").value = defaultAccent;
+    container.querySelector("#resume-font").value = "Arial, Helvetica, sans-serif";
+    container.querySelector("#resume-density").value = "regular";
+    container.querySelector("#resume-summary-title").value = "Summary";
+    container.querySelector("#resume-skills-title").value = "Skills";
+    Object.keys(sections).forEach(type => {
+      container.querySelector(`[data-resume-title="${type}"]`).value = sections[type].title;
+    });
+    photoDataUrl = "";
+    container.querySelector("#resume-photo-remove").disabled = true;
+    sectionOrder.splice(0, sectionOrder.length, ...Object.keys(sections));
+    updateSectionOrderButtons();
     Object.keys(sections).forEach(type => {
       const list = container.querySelector(`[data-resume-list="${type}"]`);
       list.replaceChildren(createEntry(type));
     });
     updatePreview();
   });
+  updateSectionOrderButtons();
   updatePreview();
 });

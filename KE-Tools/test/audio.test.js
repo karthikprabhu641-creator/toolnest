@@ -32,6 +32,11 @@ function buffer(channels, sampleRate = 4){
   return audio.makeBuffer(channels.map(channel => Float32Array.from(channel)), sampleRate);
 }
 
+test("validates audio buffer sample rates", () => {
+  assert.throws(() => audio.makeBuffer([Float32Array.from([1])], 0), /Sample rate/);
+  assert.throws(() => audio.makeBuffer([Float32Array.from([1])], 192001), /Sample rate/);
+});
+
 test("registers all requested audio tools", () => {
   assert.equal(Object.keys(registrations).length, 16);
   for(const id of [

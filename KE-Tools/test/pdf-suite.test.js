@@ -35,6 +35,22 @@ test("maps pointer positions into PDF points with a bottom-left origin", () => {
   );
 });
 
+test("creates shape annotations with normalized bounds and preserves arrow direction", () => {
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(KE.PdfCore.makeShapeAnnotation(
+      "rectangle", {x:10, y:30}, {x:60, y:5}, "#ff0000", 3
+    ))),
+    {type:"rectangle", x:10, y:5, width:50, height:25, color:"#ff0000", strokeWidth:3},
+  );
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(KE.PdfCore.makeShapeAnnotation(
+      "arrow", {x:10, y:30}, {x:60, y:5}, "#000000", 2
+    ))),
+    {type:"arrow", x1:10, y1:30, x2:60, y2:5, color:"#000000", strokeWidth:2},
+  );
+  assert.throws(() => KE.PdfCore.makeShapeAnnotation("circle", {x:0, y:0}, {x:1, y:1}, "#000000", 2), /valid shape/);
+});
+
 test("validates password length and confirmation", () => {
   assert.equal(KE.PdfCore.validatePassword("local-pass-1", "local-pass-1"), "local-pass-1");
   assert.throws(() => KE.PdfCore.validatePassword("short", "short"), /at least 8 characters/);

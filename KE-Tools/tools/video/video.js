@@ -8,7 +8,14 @@ window.KE = window.KE || {};
     const time = value => {
       const match = /^(\d{2}):(\d{2}):(\d{2})[,.](\d{3})$/.exec(value.trim());
       if(!match) throw new Error(`Invalid subtitle time: ${value}`);
-      return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) + Number(match[4]) / 1000;
+      const hours = Number(match[1]);
+      const minutes = Number(match[2]);
+      const seconds = Number(match[3]);
+      const milliseconds = Number(match[4]);
+      if(hours > 23 || minutes > 59 || seconds > 59 || milliseconds > 999){
+        throw new Error(`Invalid subtitle time: ${value}`);
+      }
+      return hours * 3600 + minutes * 60 + seconds + milliseconds / 1000;
     };
     const cues = String(text).replace(/^\uFEFF/, "").trim().split(/\r?\n\s*\r?\n/).map(block => {
       const lines = block.split(/\r?\n/);
@@ -27,6 +34,9 @@ window.KE = window.KE || {};
   }
 
   function quantizeFrame(rgba){
+    if(!rgba || typeof rgba.length !== "number" || rgba.length % 4 !== 0){
+      throw new Error("GIF frame data must contain complete RGBA pixels.");
+    }
     const pixels = new Uint8Array(rgba.length / 4);
     for(let i = 0, p = 0; i < rgba.length; i += 4, p++){
       pixels[p] = (rgba[i] >> 5) << 5 | (rgba[i + 1] >> 5) << 2 | (rgba[i + 2] >> 6);
@@ -80,7 +90,7 @@ window.KE = window.KE || {};
 
   function encodeGif(width, height, frames, delay = 10){
     if(!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
-      width > 65535 || height > 65535 || !frames.length){
+      width > 65535 || height > 65535 || !Array.isArray(frames) || !frames.length){
       throw new Error("GIF dimensions or frame list are invalid.");
     }
     const bytes = [];

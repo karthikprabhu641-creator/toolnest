@@ -32,7 +32,11 @@ KE.Storage = (function(){
   }
 
   function has(key){
-    return localStorage.getItem(PREFIX + key) !== null;
+    try{
+      return localStorage.getItem(PREFIX + key) !== null;
+    }catch(e){
+      return false;
+    }
   }
 
   return { get, set, remove, has };

@@ -153,6 +153,9 @@ KE.Utils = (function(){
   // sorted array of page indices. `pageCount` is used to validate bounds.
   function parsePageRange(str, pageCount){
     if(!str || !str.trim()) throw new Error("Enter a page range, e.g. 1,3,5-7");
+    if(!Number.isInteger(pageCount) || pageCount < 1){
+      throw new Error("The PDF has no pages.");
+    }
     const indices = new Set();
     const parts = str.split(",").map(p => p.trim()).filter(Boolean);
     for(const part of parts){
@@ -160,6 +163,8 @@ KE.Utils = (function(){
       if(rangeMatch){
         let [a,b] = [Number(rangeMatch[1]), Number(rangeMatch[2])];
         if(a > b) [a,b] = [b,a];
+        if(a < 1 || b > pageCount) throw new Error(`Page ${a < 1 ? a : b} is out of range (this PDF has ${pageCount} pages).`);
+        if(b - a + 1 > pageCount) throw new Error(`Page range exceeds this PDF's ${pageCount} pages.`);
         for(let i=a;i<=b;i++) indices.add(i);
       } else if(/^\d+$/.test(part)){
         indices.add(Number(part));

@@ -5,6 +5,9 @@ window.KE = window.KE || {};
   const U = KE.Utils;
 
   function makeBuffer(channels, sampleRate){
+    if(!Number.isFinite(sampleRate) || sampleRate <= 0 || sampleRate > 192000){
+      throw new Error("Sample rate must be positive and no greater than 192,000 Hz.");
+    }
     const data = channels.map(channel => channel instanceof Float32Array ? channel : Float32Array.from(channel));
     const length = data.length ? data[0].length : 0;
     if(!data.length || !length || data.some(channel => channel.length !== length)){
@@ -569,7 +572,19 @@ window.KE = window.KE || {};
     try{
       await context.resume();
       const source = context.createBufferSource();
-      source.buffer = buffer;
+      if(typeof buffer.copyFromChannel === "function"){
+        source.buffer = buffer;
+      }else{
+        const nativeBuffer = context.createBuffer(
+          buffer.numberOfChannels,
+          buffer.length,
+          buffer.sampleRate
+        );
+        for(let channel = 0; channel < buffer.numberOfChannels; channel++){
+          nativeBuffer.copyToChannel(buffer.getChannelData(channel), channel);
+        }
+        source.buffer = nativeBuffer;
+      }
       let output = source;
       if(compress){
         const dynamics = context.createDynamicsCompressor();

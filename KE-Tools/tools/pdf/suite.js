@@ -93,6 +93,25 @@ window.KE = window.KE || {};
     };
   }
 
+  function makeShapeAnnotation(type, start, end, color, strokeWidth){
+    if(!start || !end || !["rectangle", "ellipse", "arrow", "whiteout"].includes(type) ||
+      ![start.x, start.y, end.x, end.y, strokeWidth].every(Number.isFinite) || strokeWidth <= 0){
+      throw new Error("Choose a valid shape and stroke width.");
+    }
+    if(type === "arrow"){
+      return {type, x1:start.x, y1:start.y, x2:end.x, y2:end.y, color, strokeWidth};
+    }
+    return {
+      type,
+      x:Math.min(start.x, end.x),
+      y:Math.min(start.y, end.y),
+      width:Math.abs(end.x - start.x),
+      height:Math.abs(end.y - start.y),
+      color,
+      strokeWidth,
+    };
+  }
+
   function validatePassword(password, confirmation){
     if(typeof password !== "string" || password.length < 8){
       throw new Error("Use a password with at least 8 characters.");
@@ -117,7 +136,7 @@ window.KE = window.KE || {};
     };
   }
 
-  KE.PdfCore = {pointerToPagePoint, validatePassword, buildProtectedDefinition};
+  KE.PdfCore = {pointerToPagePoint, makeShapeAnnotation, validatePassword, buildProtectedDefinition};
 
   function registerEditor(){
     KE.registerTool("pdf-editor", function(container){
@@ -129,18 +148,21 @@ window.KE = window.KE || {};
             <option value="select">Select page</option><option value="text">Add text</option>
             <option value="highlight">Highlight</option><option value="draw">Draw</option>
             <option value="signature">Draw signature</option><option value="image">Place image</option>
+            <option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option>
+            <option value="arrow">Arrow</option><option value="whiteout">Cover area (not secure redaction)</option>
           </select></div>
           <div class="form-group"><label for="pdf-editor-text">Text to add</label><input id="pdf-editor-text" type="text" maxlength="160" placeholder="Enter text"></div>
           <div class="form-group"><label for="pdf-editor-size">Text size</label><input id="pdf-editor-size" type="number" min="6" max="96" value="18"></div>
+          <div class="form-group"><label for="pdf-editor-stroke">Shape line width</label><input id="pdf-editor-stroke" type="number" min="1" max="20" value="3"></div>
           <div class="form-group"><label for="pdf-editor-color">Mark color</label><input id="pdf-editor-color" type="color" value="#202020"></div>
           <div class="form-group"><label for="pdf-editor-image">Image / signature image (PNG or JPG)</label><input id="pdf-editor-image" type="file" accept="image/png,image/jpeg"></div>
         </div>
-        <div class="helper-text" id="pdf-editor-hint">Upload a PDF, choose a page and tool, then click or drag on the preview. Use the arrows to reorder pages. A drawn signature is a visual mark, not a cryptographic certificate.</div>
+        <div class="helper-text" id="pdf-editor-hint">Upload a PDF, choose a page and tool, then click or drag on the preview. Use the arrows to reorder pages. Whiteout only covers content visually; it does not securely remove underlying text or data. A drawn signature is a visual mark, not a cryptographic certificate.</div>
         <div class="pdf-editor-layout">
           <div class="pdf-editor-pages" id="pdf-editor-pages"></div>
           <div class="pdf-editor-workspace">
             <div class="pdf-editor-preview" id="pdf-editor-preview"><canvas id="pdf-editor-base"></canvas><canvas id="pdf-editor-overlay"></canvas></div>
-            <div class="btn-row"><button type="button" class="btn btn-accent" id="pdf-editor-export" disabled>Export edited PDF</button></div>
+            <div class="btn-row"><button type="button" class="btn btn-secondary" id="pdf-editor-undo" disabled>Undo last mark</button><button type="button" class="btn btn-accent" id="pdf-editor-export" disabled>Export edited PDF</button></div>
           </div>
         </div>
         <div id="pdf-editor-status" aria-live="polite"></div>`;
@@ -149,17 +171,31 @@ window.KE = window.KE || {};
       const modeInput = container.querySelector("#pdf-editor-mode");
       const textInput = container.querySelector("#pdf-editor-text");
       const sizeInput = container.querySelector("#pdf-editor-size");
+      const strokeInput = container.querySelector("#pdf-editor-stroke");
       const colorInput = container.querySelector("#pdf-editor-color");
       const imageInput = container.querySelector("#pdf-editor-image");
       const pagesBox = container.querySelector("#pdf-editor-pages");
       const base = container.querySelector("#pdf-editor-base");
       const overlay = container.querySelector("#pdf-editor-overlay");
       const exportButton = container.querySelector("#pdf-editor-export");
+      const undoButton = container.querySelector("#pdf-editor-undo");
       const status = container.querySelector("#pdf-editor-status");
       const hint = container.querySelector("#pdf-editor-hint");
       let pdfView = null, pdfBytes = null, entries = [], selectedIndex = -1;
       let selectedImage = null, dragging = false, dragStart = null, currentStroke = null;
       let pageWidth = 0, pageHeight = 0;
+      function updateUndoButton(){
+        undoButton.disabled = selectedIndex < 0 || !entries[selectedIndex] || !entries[selectedIndex].annotations.length;
+      }
+
+      undoButton.addEventListener("click", () => {
+        const entry = entries[selectedIndex];
+        if(!entry || !entry.annotations.length) return;
+        entry.annotations.pop();
+        updateUndoButton();
+        renderSelectedPage();
+      });
+
       modeInput.addEventListener("change", () => {
         if(modeInput.value === "highlight") colorInput.value = "#ffe66d";
         else if(colorInput.value.toLowerCase() === "#ffe66d") colorInput.value = "#202020";
@@ -257,6 +293,43 @@ window.KE = window.KE || {};
             context.fill();
           }else context.stroke();
           context.restore();
+        }else if(["rectangle", "ellipse", "arrow", "whiteout"].includes(annotation.type)){
+          context.save();
+          context.strokeStyle = annotation.color;
+          context.lineWidth = annotation.strokeWidth * scaleX;
+          if(annotation.type === "whiteout"){
+            context.fillStyle = "#ffffff";
+            context.fillRect(annotation.x * scaleX, canvasHeight - (annotation.y + annotation.height) * scaleY,
+              annotation.width * scaleX, annotation.height * scaleY);
+          }else if(annotation.type === "rectangle"){
+            context.strokeRect(annotation.x * scaleX, canvasHeight - (annotation.y + annotation.height) * scaleY,
+              annotation.width * scaleX, annotation.height * scaleY);
+          }else if(annotation.type === "ellipse"){
+            context.beginPath();
+            context.ellipse(
+              (annotation.x + annotation.width / 2) * scaleX,
+              canvasHeight - (annotation.y + annotation.height / 2) * scaleY,
+              annotation.width * scaleX / 2,
+              annotation.height * scaleY / 2,
+              0, 0, Math.PI * 2
+            );
+            context.stroke();
+          }else{
+            const startX = annotation.x1 * scaleX, startY = canvasHeight - annotation.y1 * scaleY;
+            const endX = annotation.x2 * scaleX, endY = canvasHeight - annotation.y2 * scaleY;
+            const angle = Math.atan2(endY - startY, endX - startX);
+            const headLength = Math.max(8, annotation.strokeWidth * scaleX * 3);
+            context.beginPath();
+            context.moveTo(startX, startY);
+            context.lineTo(endX, endY);
+            context.lineTo(endX - headLength * Math.cos(angle - Math.PI / 6),
+              endY - headLength * Math.sin(angle - Math.PI / 6));
+            context.moveTo(endX, endY);
+            context.lineTo(endX - headLength * Math.cos(angle + Math.PI / 6),
+              endY - headLength * Math.sin(angle + Math.PI / 6));
+            context.stroke();
+          }
+          context.restore();
         }
       }
 
@@ -277,6 +350,7 @@ window.KE = window.KE || {};
         const overlayContext = overlay.getContext("2d");
         const scaleX = base.width / pageWidth, scaleY = base.height / pageHeight;
         entry.annotations.forEach(annotation => paintAnnotation(overlayContext, annotation, scaleX, scaleY, overlay.height));
+        updateUndoButton();
       }
 
       input.addEventListener("change", async () => {
@@ -367,6 +441,13 @@ window.KE = window.KE || {};
           renderSelectedPage();
           return;
         }
+        if(["rectangle", "ellipse", "arrow", "whiteout"].includes(mode)){
+          const strokeWidth = Number(strokeInput.value);
+          if(!Number.isFinite(strokeWidth) || strokeWidth < 1 || strokeWidth > 20){
+            U.toast("Shape line width must be from 1 to 20 points.", "error");
+            return;
+          }
+        }
         dragging = true;
         overlay.setPointerCapture(event.pointerId);
         dragStart = point;
@@ -393,6 +474,9 @@ window.KE = window.KE || {};
           context.globalAlpha = 0.32;
           context.fillRect(x, y, Math.abs(point.px - dragStart.px), Math.abs(point.py - dragStart.py));
           context.restore();
+        }else if(["rectangle", "ellipse", "arrow", "whiteout"].includes(modeInput.value)){
+          const preview = makeShapeAnnotation(modeInput.value, dragStart, point, colorInput.value, Number(strokeInput.value));
+          paintAnnotation(context, preview, scaleX, scaleY, overlay.height);
         }
       });
 
@@ -413,6 +497,13 @@ window.KE = window.KE || {};
               width:width * pageWidth / overlay.width, height:height * pageHeight / overlay.height,
               color:colorInput.value,
             });
+          }
+        }else if(["rectangle", "ellipse", "arrow", "whiteout"].includes(modeInput.value)){
+          const width = Math.abs(point.px - dragStart.px), height = Math.abs(point.py - dragStart.py);
+          if(Math.hypot(width, height) > 2){
+            entry.annotations.push(makeShapeAnnotation(
+              modeInput.value, dragStart, point, colorInput.value, Number(strokeInput.value)
+            ));
           }
         }
         dragStart = null;
@@ -446,6 +537,44 @@ window.KE = window.KE || {};
                   x:annotation.x, y:annotation.y, width:annotation.width, height:annotation.height,
                   color:parseHexColor(annotation.color, pdf), opacity:0.32,
                 });
+              }else if(annotation.type === "whiteout"){
+                page.drawRectangle({
+                  x:annotation.x, y:annotation.y, width:annotation.width, height:annotation.height,
+                  color:pdf.rgb(1, 1, 1), opacity:1,
+                });
+              }else if(annotation.type === "rectangle"){
+                page.drawRectangle({
+                  x:annotation.x, y:annotation.y, width:annotation.width, height:annotation.height,
+                  borderColor:parseHexColor(annotation.color, pdf), borderWidth:annotation.strokeWidth,
+                });
+              }else if(annotation.type === "ellipse"){
+                page.drawEllipse({
+                  x:annotation.x + annotation.width / 2,
+                  y:annotation.y + annotation.height / 2,
+                  xScale:annotation.width / 2,
+                  yScale:annotation.height / 2,
+                  borderColor:parseHexColor(annotation.color, pdf),
+                  borderWidth:annotation.strokeWidth,
+                });
+              }else if(annotation.type === "arrow"){
+                const color = parseHexColor(annotation.color, pdf);
+                page.drawLine({
+                  start:{x:annotation.x1, y:annotation.y1},
+                  end:{x:annotation.x2, y:annotation.y2},
+                  thickness:annotation.strokeWidth, color,
+                });
+                const angle = Math.atan2(annotation.y2 - annotation.y1, annotation.x2 - annotation.x1);
+                const headLength = Math.max(8, annotation.strokeWidth * 3);
+                for(const offset of [-Math.PI / 6, Math.PI / 6]){
+                  page.drawLine({
+                    start:{x:annotation.x2, y:annotation.y2},
+                    end:{
+                      x:annotation.x2 - headLength * Math.cos(angle + offset),
+                      y:annotation.y2 - headLength * Math.sin(angle + offset),
+                    },
+                    thickness:annotation.strokeWidth, color,
+                  });
+                }
               }else if(annotation.type === "draw" || annotation.type === "signature"){
                 const color = parseHexColor(annotation.color, pdf);
                 if(annotation.points.length === 1){

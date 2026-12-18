@@ -236,6 +236,43 @@ select,textarea{
   border-color:var(--blue);
   box-shadow:0 0 0 3px var(--blue-soft);
 }
+input[type="color"]{
+  width:100%;
+  min-height:42px;
+  padding:5px 8px;
+  border:2px solid var(--border);
+  border-radius:7px;
+  background:var(--paper);
+  cursor:pointer;
+}
+input[type="color"]::-webkit-color-swatch-wrapper{ padding:2px; }
+input[type="color"]::-webkit-color-swatch{
+  border:1px solid var(--border-soft);
+  border-radius:4px;
+}
+input[type="color"]::-moz-color-swatch{
+  border:1px solid var(--border-soft);
+  border-radius:4px;
+}
+.form-group input[type="file"]{
+  color:var(--text-2);
+  background:var(--paper);
+  border:2px solid var(--border);
+  border-radius:7px;
+}
+input[type="file"]::file-selector-button{
+  margin-right:10px;
+  padding:6px 10px;
+  border:1px solid var(--border);
+  border-radius:5px;
+  background:var(--paper-deep);
+  color:var(--text-1);
+  font:inherit;
+  cursor:pointer;
+}
+input[type="file"]::file-selector-button:hover{ background:var(--bg-3); }
+select option,select optgroup{ background:var(--paper); color:var(--text-1); }
+select option:checked{ background:var(--blue); color:#fffaf0; }
 
 .btn,.btn-primary,.btn-secondary,.btn-accent,
 button:not(.fav-star):not(.row-remove):not(.fi-remove){
