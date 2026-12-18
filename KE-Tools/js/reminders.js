@@ -231,35 +231,12 @@ KE.Reminders = (function(){
     panel.className = "card reminder-card";
     const heading = document.createElement("h3");
     heading.textContent = "Notifications & Reminders";
-    const description = document.createElement("p");
-    description.textContent = "Get a daily 8:00 AM ToolNest reminder (once per day) plus alerts 30 minutes after edits in:";
-    const toolsList = document.createElement("ul");
-    toolsList.className = "reminder-tools";
-    TOOL_IDS.forEach(id => {
-      const item = document.createElement("li");
-      item.textContent = TOOL_NAMES[id];
-      toolsList.appendChild(item);
-    });
-
-    const btnRow = document.createElement("div");
-    btnRow.className = "btn-row";
-    btnRow.style.marginTop = "10px";
-
     const action = document.createElement("button");
     action.type = "button";
-    action.className = "btn btn-accent";
-
-    const testBtn = document.createElement("button");
-    testBtn.type = "button";
-    testBtn.className = "btn btn-secondary";
-    testBtn.textContent = "Send test notification";
-
-    btnRow.append(action, testBtn);
-
-    const status = document.createElement("p");
-    status.className = "helper-text reminder-status";
-    status.setAttribute("aria-live", "polite");
-    panel.append(heading, description, toolsList, btnRow, status);
+    action.className = "reminder-toggle";
+    action.setAttribute("role", "switch");
+    action.setAttribute("aria-label", "Notifications & Reminders");
+    panel.append(heading, action);
     if (showControls) container.appendChild(panel);
 
     const state = readState(toolId);
@@ -267,7 +244,6 @@ KE.Reminders = (function(){
     let publicKey = "";
     let subscribed = false;
     let busy = false;
-    let feedback = "";
     let revision = 0;
     let reconcileRunning = false;
     let reconcileAgain = false;
@@ -278,34 +254,16 @@ KE.Reminders = (function(){
     }
 
     function render(){
-      if (!isNotificationSupported()) {
-        action.disabled = true;
-        testBtn.style.display = "none";
-        status.textContent = "This browser does not support notifications.";
-        return;
-      }
-      if (isIosDevice() && !isStandalone()) {
-        action.disabled = true;
-        testBtn.style.display = "none";
-        status.textContent = "On iPhone or iPad, add ToolNest to your Home Screen to enable notifications.";
-        return;
-      }
-      if (Notification.permission === "denied") {
-        action.disabled = true;
-        testBtn.style.display = "none";
-        status.textContent = "Notifications are blocked. Allow them for ToolNest in your browser settings.";
-        return;
-      }
       const active = isActive();
-      action.disabled = busy;
-      action.textContent = active ? "Turn off notifications" : "Enable notifications";
-      testBtn.style.display = active ? "inline-flex" : "none";
-      testBtn.disabled = busy;
-      status.textContent = feedback || (busy
-        ? "Updating notification settings…"
-        : active
-          ? "Notifications are active on this device. Reminders trigger 30 minutes after edits."
-          : "Notifications are off on this device.");
+      const unavailable = !isNotificationSupported() ||
+        (isIosDevice() && !isStandalone()) ||
+        Notification.permission === "denied";
+      action.disabled = busy || unavailable;
+      action.setAttribute("aria-checked", String(active));
+      action.setAttribute("aria-label", active
+        ? "Turn notifications and reminders off"
+        : "Turn notifications and reminders on");
+      action.classList.toggle("is-on", active);
     }
 
     async function loadServiceConfig(){
@@ -416,13 +374,11 @@ KE.Reminders = (function(){
       } catch (error) {
         feedback = error.message;
       }
-      status.textContent = feedback;
       debounceTimer = setTimeout(requestReconcile, DEBOUNCE_MS);
     }
 
     async function enable(){
       busy = true;
-      feedback = "";
       render();
       try {
         let permission = Notification.permission;
@@ -454,12 +410,9 @@ KE.Reminders = (function(){
         }
         syncAllLocalTimers();
         void registerPeriodicDailySync();
-        feedback = "Notifications enabled! Daily 8:00 AM reminder active. Tap 'Send test notification' to verify.";
         if (subscribed && showControls) await schedulePendingReminders();
         else if (subscribed) requestReconcile();
       } catch (error) {
-        feedback = error.message || "Could not enable notifications.";
-        status.textContent = feedback;
         console.error("ToolNest notification setup failed:", error);
       } finally {
         busy = false;
@@ -469,7 +422,6 @@ KE.Reminders = (function(){
 
     async function disable(){
       busy = true;
-      feedback = "";
       render();
       try {
         setLocalEnabled(false);
@@ -488,10 +440,8 @@ KE.Reminders = (function(){
         const subscription = await getSubscription();
         if (subscription) await subscription.unsubscribe();
         subscribed = false;
-        feedback = "Notifications turned off on this device.";
       } catch (error) {
-        feedback = error.message || "Could not turn off notifications.";
-        status.textContent = feedback;
+        console.error("ToolNest notification shutdown failed:", error);
       } finally {
         busy = false;
         render();
@@ -502,18 +452,6 @@ KE.Reminders = (function(){
       if (busy) return;
       if (isActive()) void disable();
       else void enable();
-    });
-
-    testBtn.addEventListener("click", async () => {
-      const ok = await showLocalNotification(
-        "ToolNest Notifications Ready",
-        "Your reminders and alerts are working on this device.",
-        "about"
-      );
-      feedback = ok
-        ? "Test notification sent!"
-        : "Could not display notification. Check OS/browser notification permissions.";
-      render();
     });
 
     void loadServiceConfig();
