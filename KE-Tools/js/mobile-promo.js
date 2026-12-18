@@ -53,12 +53,21 @@
     document.body.appendChild(overlay);
 
     let closed = false;
+    const mq = window.matchMedia ? window.matchMedia(MOBILE_QUERY) : null;
+    function onViewportChange() {
+      if (!isMobileViewport()) closeModal();
+    }
+    if (mq && mq.addEventListener) mq.addEventListener("change", onViewportChange);
+
     function closeModal() {
       if (closed) return;
       closed = true;
+      if (mq && mq.removeEventListener) mq.removeEventListener("change", onViewportChange);
       video.pause();
       overlay.classList.add("is-closing");
       setTimeout(() => {
+        video.removeAttribute("src");
+        video.load();
         if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       }, 300);
     }

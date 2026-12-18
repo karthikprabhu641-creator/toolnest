@@ -153,6 +153,19 @@
       else move(dy > 0 ? "down" : "up");
     }, { passive: true });
 
+    let sx = 0, sy = 0;
+    canvas.addEventListener("touchstart", (e) => {
+      if (e.touches[0]) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }
+    }, { passive: true });
+    canvas.addEventListener("touchend", (e) => {
+      if (!e.changedTouches[0]) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+      if (Math.abs(dx) > Math.abs(dy)) setDirection(dx > 0 ? "right" : "left");
+      else setDirection(dy > 0 ? "down" : "up");
+    }, { passive: true });
+
     const onKey = (e) => {
       const map = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
       if (map[e.key]) { e.preventDefault(); move(map[e.key]); }
@@ -266,6 +279,19 @@
       draw();
       timer = setInterval(tick, 145);
     }
+
+    let sx = 0, sy = 0;
+    canvas.addEventListener("touchstart", (e) => {
+      if (e.touches[0]) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }
+    }, { passive: true });
+    canvas.addEventListener("touchend", (e) => {
+      if (!e.changedTouches[0]) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+      if (Math.abs(dx) > Math.abs(dy)) setDirection(dx > 0 ? "right" : "left");
+      else setDirection(dy > 0 ? "down" : "up");
+    }, { passive: true });
 
     const onKey = (e) => {
       const m = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
@@ -515,7 +541,12 @@
       { id: 2, label: "Gold", color: "#dba840", freq: 554.37 },
       { id: 3, label: "Ink", color: "#3b392f", freq: 659.25 },
     ];
-    let seq = [], userIdx = 0, locked = true, round = 0, timeout = 0;
+    let seq = [], userIdx = 0, locked = true, round = 0, timers = [], audioCtx = null;
+
+    function clearTimers() {
+      timers.forEach((t) => clearTimeout(t));
+      timers = [];
+    }
 
     container.innerHTML = `
       <div class="btn-row" style="justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -531,16 +562,17 @@
 
     function beep(freq) {
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
         osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.14, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(audioCtx.destination);
         osc.start();
-        osc.stop(ctx.currentTime + 0.26);
+        osc.stop(audioCtx.currentTime + 0.26);
       } catch (_) {}
     }
 
@@ -550,26 +582,27 @@
       btn.style.filter = "brightness(1.35)";
       btn.style.transform = "scale(0.96)";
       beep(PADS[id].freq);
-      setTimeout(() => {
+      timers.push(setTimeout(() => {
         btn.style.filter = "";
         btn.style.transform = "";
-      }, 260);
+      }, 260));
     }
 
     function playSeq() {
+      clearTimers();
       locked = true;
       statusEl.textContent = `Round ${round} · Watch carefully...`;
       seq.forEach((id, i) => {
-        timeout = setTimeout(() => {
+        timers.push(setTimeout(() => {
           flash(id);
           if (i === seq.length - 1) {
-            setTimeout(() => {
+            timers.push(setTimeout(() => {
               locked = false;
               userIdx = 0;
               statusEl.textContent = `Round ${round} · Your turn!`;
-            }, 340);
+            }, 340));
           }
-        }, (i + 1) * 520);
+        }, (i + 1) * 520));
       });
     }
 
@@ -604,11 +637,17 @@
     });
 
     container.querySelector("#simon-start").onclick = () => {
-      clearTimeout(timeout);
+      clearTimers();
       seq = [];
       round = 0;
       nextRound();
     };
-    container._cleanup = () => clearTimeout(timeout);
+    container._cleanup = () => {
+      clearTimers();
+      if (audioCtx && audioCtx.close) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+    };
   });
 })();
