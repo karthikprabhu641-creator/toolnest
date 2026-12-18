@@ -164,7 +164,7 @@ KE.Registry = [
   { id:"favicon-maker", name:"Favicon Maker", cat:"image", catLabel:"Image", icon:"image", kw:"favicon icon generate png" },
   { id:"pdf-info", name:"PDF Information", cat:"pdf", catLabel:"PDF", icon:"paperclip", kw:"pdf metadata page count inspect" },
   { id:"pdf-watermark", name:"PDF Watermark", cat:"pdf", catLabel:"PDF", icon:"paperclip", kw:"pdf watermark stamp text" },
-  { id:"pdf-page-numbers", name:"PDF Page Numbering", cat:"pdf", catLabel:"PDF", icon:"paperclip", kw:"pdf page numbers footer" },
+  { id:"pdf-page-numbers", name:"PDF Page Numbering", cat:"pdf", catLabel:"PDF", icon:"paperclip", kw:"pdf page numbers numbering custom range format position footer header color start" },
   { id:"pdf-reverse-pages", name:"Reverse PDF Pages", cat:"pdf", catLabel:"PDF", icon:"shuffle", kw:"pdf reverse reorder pages" },
   { id:"quick-notes", name:"Quick Notes", cat:"productivity", catLabel:"Productivity", icon:"note", kw:"notes scratchpad save locally" },
   { id:"checklist", name:"Checklist", cat:"productivity", catLabel:"Productivity", icon:"note", kw:"checklist tasks to do list" },

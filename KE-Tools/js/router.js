@@ -482,7 +482,7 @@ KE.Router = (function(){
       "favicon-maker":"Create downloadable favicon images from a source image.",
       "pdf-info":"View a PDF's page count and available document details.",
       "pdf-watermark":"Add a text watermark to PDF pages.",
-      "pdf-page-numbers":"Add page numbers to a PDF.",
+      "pdf-page-numbers":"Number all pages or a custom range with configurable position, format, font size and color.",
       "pdf-reverse-pages":"Reverse the order of pages in a PDF.",
       "quick-notes":"Write and manage private notes.",
       checklist:"Create a to-do checklist and organize tasks.",

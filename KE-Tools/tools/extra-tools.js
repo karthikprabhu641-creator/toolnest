@@ -540,8 +540,51 @@ window.KE = window.KE || {};
   }
   function pdfTool(id,mode){
     KE.registerTool(id,function(container){
-        container.innerHTML=`<div class="form-group"><label for="${id}-file">Choose a PDF</label><input type="file" id="${id}-file" accept="application/pdf"></div><div class="form-row ${mode==="info"||mode==="reverse"?"hidden":""}"><div class="form-group"><label for="${id}-text">${mode==="watermark"?"Watermark text":"Starting page number"}</label><input id="${id}-text" type="${mode==="watermark"?"text":"number"}" value="${mode==="watermark"?"DRAFT":"1"}"></div></div><button type="button" class="btn btn-accent" id="${id}-run">${mode==="info"?"Read information":mode==="reverse"?"Reverse pages":mode==="watermark"?"Add watermark":"Add page numbers"}</button><div class="result-panel" id="${id}-result"></div>`;
+      const numberingControls=mode==="number"?`
+        <div class="form-row">
+          <div class="form-group"><label for="${id}-text">Starting number</label><input id="${id}-text" type="number" min="1" step="1" value="1"></div>
+          <div class="form-group"><label for="${id}-range">Pages to number</label><input id="${id}-range" type="text" placeholder="All pages or 1,3-5"><div class="helper-text">Leave blank for all pages. Number selected pages consecutively from the starting number.</div></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="${id}-format">Number format</label><select id="${id}-format"><option value="number">1</option><option value="page">Page 1</option><option value="page-total">Page 1 of 10</option></select></div>
+          <div class="form-group"><label for="${id}-position">Position</label><select id="${id}-position"><option value="bottom-center">Bottom center</option><option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option><option value="top-center">Top center</option><option value="top-left">Top left</option><option value="top-right">Top right</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="${id}-size">Font size</label><input id="${id}-size" type="number" min="6" max="36" step="1" value="11"></div>
+          <div class="form-group"><label for="${id}-margin">Edge margin (pt)</label><input id="${id}-margin" type="number" min="6" max="72" step="1" value="20"></div>
+          <div class="form-group"><label for="${id}-color">Text color</label><input id="${id}-color" type="color" value="#202020"></div>
+        </div>
+        <div class="helper-text" id="${id}-preview" aria-live="polite"></div>
+      `:"";
+      const simpleField=mode==="watermark"?`
+        <div class="form-row"><div class="form-group"><label for="${id}-text">Watermark text</label><input id="${id}-text" type="text" value="DRAFT"></div></div>
+      `:"";
+      container.innerHTML=`
+        <div class="form-group"><label for="${id}-file">Choose a PDF</label><input type="file" id="${id}-file" accept="application/pdf"></div>
+        ${numberingControls}
+        ${mode==="watermark"?simpleField:""}
+        <button type="button" class="btn btn-accent" id="${id}-run">${mode==="info"?"Read information":mode==="reverse"?"Reverse pages":mode==="watermark"?"Add watermark":"Add page numbers"}</button>
+        <div class="result-panel" id="${id}-result" role="status" aria-live="polite"></div>`;
       const fileInput=container.querySelector(`#${id}-file`),result=container.querySelector(`#${id}-result`);
+      function updateNumberPreview(){
+        if(mode!=="number")return;
+        const start=Number(container.querySelector(`#${id}-text`).value)||1;
+        const format=container.querySelector(`#${id}-format`).value;
+        const label=format==="page-total"?`Page ${start} of total`:format==="page"?`Page ${start}`:String(start);
+        const position=container.querySelector(`#${id}-position`);
+        const color=container.querySelector(`#${id}-color`).value;
+        const preview=container.querySelector(`#${id}-preview`);
+        preview.textContent=`Preview: ${label} · ${position.options[position.selectedIndex].text}`;
+        preview.style.color=color;
+      }
+      if(mode==="number"){
+        [`${id}-text`,`${id}-format`,`${id}-position`,`${id}-size`,`${id}-margin`,`${id}-color`].forEach(controlId=>{
+          const control=container.querySelector(`#${controlId}`);
+          control.addEventListener("input",updateNumberPreview);
+          control.addEventListener("change",updateNumberPreview);
+        });
+        updateNumberPreview();
+      }
       container.querySelector(`#${id}-run`).onclick=async()=>{
         try{
           getPdf();
@@ -558,14 +601,43 @@ window.KE = window.KE || {};
             const out=await output.save();U.downloadBlob("reversed.pdf",new Blob([out],{type:"application/pdf"}));result.textContent=`Reversed ${pages.length} page(s).`;return;
           }
           const pages=doc.getPages();
+          if(!pages.length)throw new Error("This PDF has no pages.");
           if(mode==="watermark"){
             const label=container.querySelector(`#${id}-text`).value.trim();if(!label)throw new Error("Enter watermark text.");
             pages.forEach(page=>{const {width,height}=page.getSize();page.drawText(label,{x:width*.15,y:height*.5,size:36,color:PDFLib.rgb(.72,.18,.12),opacity:.22,rotate:PDFLib.degrees(-35)});});
           }else{
-            const start=Number(container.querySelector(`#${id}-text`).value);if(!Number.isInteger(start))throw new Error("Enter a whole-number starting page.");
-            pages.forEach((page,index)=>{const {width}=page.getSize();page.drawText(String(start+index),{x:width-48,y:20,size:11,color:PDFLib.rgb(.2,.2,.2)});});
+            const start=Number(container.querySelector(`#${id}-text`).value);
+            if(!Number.isSafeInteger(start)||start<1)throw new Error("Enter a valid positive whole-number starting page.");
+            const range=container.querySelector(`#${id}-range`).value.trim();
+            const selectedPages=range?U.parsePageRange(range,pages.length):pages.map((_,index)=>index);
+            if(!selectedPages.length)throw new Error("Select at least one page to number.");
+            if(!Number.isSafeInteger(start+selectedPages.length-1))throw new Error("The selected starting number and page range are too large.");
+            const format=container.querySelector(`#${id}-format`).value;
+            const position=container.querySelector(`#${id}-position`).value;
+            const size=Number(container.querySelector(`#${id}-size`).value);
+            const margin=Number(container.querySelector(`#${id}-margin`).value);
+            if(!Number.isFinite(size)||size<6||size>36)throw new Error("Font size must be from 6 to 36 points.");
+            if(!Number.isFinite(margin)||margin<6||margin>72)throw new Error("Edge margin must be from 6 to 72 points.");
+            const colorValue=container.querySelector(`#${id}-color`).value;
+            const color=PDFLib.rgb(
+              parseInt(colorValue.slice(1,3),16)/255,
+              parseInt(colorValue.slice(3,5),16)/255,
+              parseInt(colorValue.slice(5,7),16)/255,
+            );
+            const font=await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+            selectedPages.forEach((pageIndex,numberIndex)=>{
+              const page=pages[pageIndex],{width,height}=page.getSize(),number=start+numberIndex;
+              const label=format==="page-total"?`Page ${number} of ${pages.length}`:format==="page"?`Page ${number}`:String(number);
+              const textWidth=font.widthOfTextAtSize(label,size);
+              const horizontal=position.endsWith("left")?"left":position.endsWith("right")?"right":"center";
+              const x=horizontal==="left"?margin:horizontal==="right"?width-margin-textWidth:(width-textWidth)/2;
+              const y=position.startsWith("top")?height-margin-size:margin;
+              page.drawText(label,{x:Math.max(0,Math.min(width-textWidth,x)),y:Math.max(0,Math.min(height-size,y)),size,font,color});
+            });
+            result.textContent=`Numbered ${selectedPages.length} of ${pages.length} page(s), starting at ${start}.`;
           }
-          const out=await doc.save();U.downloadBlob(mode==="watermark"?"watermarked.pdf":"numbered.pdf",new Blob([out],{type:"application/pdf"}));result.textContent=`Updated ${pages.length} page(s) and downloaded the new PDF.`;
+          const out=await doc.save();U.downloadBlob(mode==="watermark"?"watermarked.pdf":"numbered.pdf",new Blob([out],{type:"application/pdf"}));
+          if(mode==="watermark")result.textContent=`Updated ${pages.length} page(s) and downloaded the new PDF.`;
         }catch(error){U.toast(error.message||"Could not process this PDF.","error");}
       };
     });
