@@ -12,6 +12,7 @@ KE.registerTool("pdf-to-images", function(container){
     <div class="form-row" style="margin-top:16px;">
       <div class="form-group"><label>Image format</label><select id="pi-format"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option></select></div>
       <div class="form-group"><label>Resolution scale</label><select id="pi-scale"><option value="1">1x</option><option value="2" selected>2x</option><option value="3">3x</option></select></div>
+      <div class="form-group"><label for="pi-name-prefix">Page file name prefix</label><input id="pi-name-prefix" type="text" value="page" maxlength="80"><div class="hint">For example, page-1.png</div></div>
     </div>
     <div class="btn-row"><button class="btn btn-accent" id="pi-run">Render pages</button></div>
     <div class="thumb-grid" id="pi-thumbs"></div>
@@ -22,6 +23,12 @@ KE.registerTool("pdf-to-images", function(container){
   const fileInput = container.querySelector("#pi-file-input");
   const thumbsBox = container.querySelector("#pi-thumbs");
   const actions = container.querySelector("#pi-actions");
+  const namePrefix = container.querySelector("#pi-name-prefix");
+
+  function pageFilename(pageNumber, extension){
+    const prefix = KE.Utils.sanitizeFilenameBase(namePrefix.value);
+    return prefix ? `${prefix}-${pageNumber}.${extension}` : "";
+  }
 
   dz.addEventListener("click", () => fileInput.click());
   ["dragover","dragleave","drop"].forEach(evt => dz.addEventListener(evt, e => e.preventDefault()));
@@ -55,10 +62,20 @@ KE.registerTool("pdf-to-images", function(container){
         await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
         const ext = format === "image/png" ? "png" : "jpg";
         const blob = await new Promise(res => canvas.toBlob(res, format, 0.92));
-        renderedBlobs.push({ name: `page-${i}.${ext}`, blob });
+        renderedBlobs.push({ name: `page-${i}.${ext}`, blob, extension:ext });
+        const downloadButton = KE.Utils.el("button", { class:"btn btn-sm", style:"width:100%;margin-top:4px;" }, "Download");
+        downloadButton.addEventListener("click", () => {
+          const filename = pageFilename(i, ext);
+          if(!filename){
+            KE.Utils.toast("Enter a page file name prefix first.", "error");
+            namePrefix.focus();
+            return;
+          }
+          KE.Utils.downloadBlob(filename, blob, {preview:false});
+        });
         const card = KE.Utils.el("div", { class:"thumb-card" }, [
           canvas, KE.Utils.el("div", { class:"thumb-num" }, `Page ${i}`),
-          KE.Utils.el("button", { class:"btn btn-sm", style:"width:100%;margin-top:4px;", onclick:() => KE.Utils.downloadBlob(`page-${i}.${ext}`, blob, {preview:false}) }, "Download")
+          downloadButton
         ]);
         thumbsBox.appendChild(card);
       }
@@ -70,6 +87,15 @@ KE.registerTool("pdf-to-images", function(container){
 
   container.querySelector("#pi-download-all").addEventListener("click", () => {
     if(renderedBlobs.length === 0){ KE.Utils.toast("Render the pages first.", "error"); return; }
-    renderedBlobs.forEach((r, i) => setTimeout(() => KE.Utils.downloadBlob(r.name, r.blob, {preview:false, immediate:true}), i * 200));
+    const prefix = KE.Utils.sanitizeFilenameBase(namePrefix.value);
+    if(!prefix){
+      KE.Utils.toast("Enter a page file name prefix first.", "error");
+      namePrefix.focus();
+      return;
+    }
+    renderedBlobs.forEach((r, i) => {
+      const filename = `${prefix}-${i + 1}.${r.extension}`;
+      setTimeout(() => KE.Utils.downloadBlob(filename, r.blob, {preview:false, immediate:true}), i * 200);
+    });
   });
 });

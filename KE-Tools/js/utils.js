@@ -91,6 +91,55 @@ KE.Utils = (function(){
     return types[extension] || "application/octet-stream";
   }
 
+  function sanitizeFilenameBase(value, extension = ""){
+    let name = String(value || "")
+      .trim()
+      .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-")
+      .replace(/[. ]+$/g, "");
+    if(extension && name.toLowerCase().endsWith(extension.toLowerCase())){
+      name = name.slice(0, -extension.length).replace(/[. ]+$/g, "");
+    }
+    return name;
+  }
+
+  function createFilenameField(filename){
+    const lastDot = filename.lastIndexOf(".");
+    const extension = lastDot > 0 ? filename.slice(lastDot) : "";
+    const base = extension ? filename.slice(0, lastDot) : filename;
+    const wrapper = document.createElement("div");
+    wrapper.className = "output-filename-field";
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    const id = `output-filename-${uid()}`;
+    label.htmlFor = id;
+    label.textContent = "File name";
+    input.id = id;
+    input.type = "text";
+    input.maxLength = 120;
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.value = base;
+    input.setAttribute("aria-label", "File name");
+    const nameRow = document.createElement("div");
+    nameRow.className = "output-filename-input";
+    nameRow.appendChild(input);
+    if(extension){
+      const suffix = document.createElement("span");
+      suffix.className = "output-filename-extension";
+      suffix.textContent = extension;
+      nameRow.appendChild(suffix);
+    }
+    wrapper.append(label, nameRow);
+    return {
+      element: wrapper,
+      input,
+      getFilename(){
+        const safeBase = sanitizeFilenameBase(input.value, extension);
+        return safeBase ? `${safeBase}${extension}` : "";
+      },
+    };
+  }
+
   async function shareBlob(filename, blob){
     if(typeof navigator.share !== "function"){
       throw new Error("File sharing is not supported in this browser. Download the file and share it from your device.");
@@ -105,16 +154,22 @@ KE.Utils = (function(){
     await navigator.share({files:[file], title:filename, text:"Created with ToolNest"});
   }
 
-  function createShareButton(filename, blob, onShared){
+  function createShareButton(filename, blob, onShared, getFilename){
     const button = document.createElement("button");
     button.type = "button";
     button.className = "btn btn-secondary";
     button.textContent = "Share file";
     button.setAttribute("aria-label", `Share ${filename}`);
     button.addEventListener("click", async () => {
+      const outputFilename = typeof getFilename === "function" ? getFilename() : filename;
+      if(!outputFilename){
+        toast("Enter a file name before sharing.", "error");
+        return;
+      }
       button.disabled = true;
       try{
-        await shareBlob(filename, blob);
+        button.setAttribute("aria-label", `Share ${outputFilename}`);
+        await shareBlob(outputFilename, blob);
         if(onShared) onShared();
       }catch(error){
         if(!error || error.name !== "AbortError"){
@@ -195,15 +250,16 @@ KE.Utils = (function(){
     const details = document.createElement("div");
     details.className = "media-preview-details";
     details.textContent = `${filename} · ${formatBytes(blob.size)}`;
+    const filenameField = createFilenameField(filename);
     const actions = document.createElement("footer");
     actions.className = "media-preview-actions";
     const downloadButton = document.createElement("button");
     downloadButton.type = "button";
     downloadButton.className = "btn btn-accent";
     downloadButton.textContent = "Download file";
-    actions.append(details);
+    actions.append(filenameField.element, details);
     if(!options || options.includeShare !== false){
-      actions.append(createShareButton(filename, blob, closePreview));
+      actions.append(createShareButton(filename, blob, closePreview, filenameField.getFilename));
     }
     actions.append(downloadButton);
     layout.append(header, stage, actions);
@@ -226,8 +282,18 @@ KE.Utils = (function(){
     }
     closeButton.addEventListener("click", closePreview);
     downloadButton.addEventListener("click", () => {
-      saveBlob(filename, blob);
+      const outputFilename = filenameField.getFilename();
+      if(!outputFilename){
+        toast("Enter a file name before downloading.", "error");
+        filenameField.input.focus();
+        return;
+      }
+      saveBlob(outputFilename, blob);
       closePreview();
+    });
+    filenameField.input.addEventListener("input", () => {
+      const outputFilename = filenameField.getFilename();
+      details.textContent = `${outputFilename || "Enter a file name"} · ${formatBytes(blob.size)}`;
     });
     dialog.addEventListener("close", releasePreview, {once:true});
     document.body.appendChild(dialog);
@@ -269,11 +335,12 @@ KE.Utils = (function(){
     const details = document.createElement("div");
     details.className = "media-preview-details";
     details.textContent = `${filename} · ${formatBytes(blob.size)}`;
+    const filenameField = createFilenameField(filename);
     const downloadButton = document.createElement("button");
     downloadButton.type = "button";
     downloadButton.className = "btn btn-accent";
     downloadButton.textContent = "Download file";
-    actions.append(details);
+    actions.append(filenameField.element, details);
 
     let released = false;
     function release(){
@@ -289,15 +356,25 @@ KE.Utils = (function(){
       }
     }
     if(!options || options.includeShare !== false){
-      actions.append(createShareButton(filename, blob, closeDialog));
+      actions.append(createShareButton(filename, blob, closeDialog, filenameField.getFilename));
     }
     actions.append(downloadButton);
     layout.append(header, stage, actions);
     dialog.appendChild(layout);
     closeButton.addEventListener("click", closeDialog);
     downloadButton.addEventListener("click", () => {
-      saveBlob(filename, blob);
+      const outputFilename = filenameField.getFilename();
+      if(!outputFilename){
+        toast("Enter a file name before downloading.", "error");
+        filenameField.input.focus();
+        return;
+      }
+      saveBlob(outputFilename, blob);
       closeDialog();
+    });
+    filenameField.input.addEventListener("input", () => {
+      const outputFilename = filenameField.getFilename();
+      details.textContent = `${outputFilename || "Enter a file name"} · ${formatBytes(blob.size)}`;
     });
     dialog.addEventListener("close", release, {once:true});
     document.body.appendChild(dialog);
@@ -447,6 +524,7 @@ KE.Utils = (function(){
 
   return {
     escapeHtml, formatBytes, debounce, pad, uid, copyToClipboard, shareBlob, createShareButton,
+    createFilenameField, sanitizeFilenameBase,
     downloadText, downloadBlob, readFileAsText, readFileAsDataURL,
     readFileAsArrayBuffer, loadImage, el, toast, clamp, isValidNumber,
     parsePageRange, renderPdfThumbnails, mediaPreviewKind

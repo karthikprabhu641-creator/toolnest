@@ -72,13 +72,31 @@ window.KE = window.KE || {};
   function showDownload(status, filename, blob, detail){
     status.replaceChildren();
     const panel = U.el("div", {class:"result-panel"});
-    panel.appendChild(U.el("div", {class:"helper-text"}, detail));
+    const detailText = U.el("div", {class:"helper-text"}, detail);
+    const filenameField = U.createFilenameField(filename);
     const previewButton = U.el("button", {type:"button", class:"btn btn-accent"}, `Preview & download ${filename}`);
-    previewButton.addEventListener("click", () => U.downloadBlob(filename, blob, {hideShare:true}));
+    const shareButton = U.createShareButton(filename, blob, null, filenameField.getFilename);
+    filenameField.input.addEventListener("input", () => {
+      const outputFilename = filenameField.getFilename();
+      previewButton.textContent = `Preview & download ${outputFilename || "PDF"}`;
+      detailText.textContent = outputFilename ? detail.split(filename).join(outputFilename) : detail;
+      shareButton.setAttribute("aria-label", `Share ${outputFilename || filename}`);
+    });
+    previewButton.addEventListener("click", () => {
+      const outputFilename = filenameField.getFilename();
+      if(!outputFilename){
+        U.toast("Enter a file name before previewing or downloading.", "error");
+        filenameField.input.focus();
+        return;
+      }
+      U.downloadBlob(outputFilename, blob, {hideShare:true});
+    });
     panel.append(
+      detailText,
+      filenameField.element,
       U.el("div", {class:"btn-row"}, [
         previewButton,
-        U.createShareButton(filename, blob),
+        shareButton,
       ])
     );
     status.appendChild(panel);

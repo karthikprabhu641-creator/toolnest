@@ -18,6 +18,13 @@ test("parses PDF page ranges without accepting out-of-bounds pages", () => {
   assert.throws(() => utils.parsePageRange("1", 0), /no pages/);
 });
 
+test("sanitizes custom filenames and keeps the generated file extension", () => {
+  const utils = window.KE.Utils;
+  assert.equal(utils.sanitizeFilenameBase("  report/name?.pdf  ", ".pdf"), "report-name-");
+  assert.equal(utils.sanitizeFilenameBase("   "), "");
+  assert.equal(utils.sanitizeFilenameBase("quarterly report", ".pdf"), "quarterly report");
+});
+
 test("shares generated output files when the browser supports file sharing", async () => {
   const utils = window.KE.Utils;
   let shared;
