@@ -42,7 +42,12 @@
   .preview-compare{ grid-template-columns:1fr; }
   .form-row{ gap:12px; }
   .stopwatch-display, .timer-display{ font-size:38px; }
-  .tool-header{ flex-direction:column; }
+  .tool-header{ flex-direction:column; gap:8px; padding-right:0; }
+  .tool-header-actions{ position:static; align-self:flex-end; }
+  main#main-content [style*="display:flex"],
+  main#main-content [style*="display: flex"]{ flex-wrap:wrap; }
+  main#main-content button,
+  main#main-content .btn{ min-width:0; max-width:100%; white-space:normal; }
   .card{ padding:16px; }
   .reminder-card{ margin-top:12px; padding:12px; }
   .reminder-card h3{ font-size:14px; }

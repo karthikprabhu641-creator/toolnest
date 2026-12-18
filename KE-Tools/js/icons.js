@@ -67,6 +67,7 @@ KE.Icons = (function(){
     if(root.nodeType === Node.TEXT_NODE){
       if(emojiPattern.test(root.nodeValue)) nodes.push(root);
     }else{
+      if(!emojiPattern.test(root.textContent || "")) return;
       const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
       let node;
       while((node=walker.nextNode())) if(emojiPattern.test(node.nodeValue)) nodes.push(node);
