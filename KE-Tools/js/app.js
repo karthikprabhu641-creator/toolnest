@@ -3,6 +3,8 @@
   const INSTALL_DISMISSED_KEY = "pwa-install-dismissed";
   const INSTALL_COMPLETED_KEY = "pwa-install-completed";
   let deferredInstallPrompt = null;
+  let waitingServiceWorker = null;
+  let reloadAfterUpdate = false;
 
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
@@ -18,11 +20,73 @@
   document.addEventListener("DOMContentLoaded", () => {
     KE.Theme.init();
     initInstallPrompt();
+    initServiceWorkerUpdates();
     showApp();
     initContentProtection();
     initScrollMotion();
     initClickMotion();
   });
+
+  function initServiceWorkerUpdates(){
+    if(!("serviceWorker" in navigator)) return;
+    const prompt = document.getElementById("pwa-update-prompt");
+    const updateButton = document.getElementById("pwa-update-now");
+    const laterButton = document.getElementById("pwa-update-later");
+    if(!prompt || !updateButton || !laterButton) return;
+
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if(reloadAfterUpdate){
+        reloadAfterUpdate = false;
+        window.location.reload();
+      }
+    });
+
+    laterButton.addEventListener("click", () => {
+      prompt.hidden = true;
+    });
+    updateButton.addEventListener("click", () => {
+      if(!waitingServiceWorker){
+        KE.Utils.toast("The update is no longer available. Reload the page to check again.", "error");
+        prompt.hidden = true;
+        return;
+      }
+      reloadAfterUpdate = true;
+      updateButton.disabled = true;
+      laterButton.disabled = true;
+      updateButton.textContent = "Updating…";
+      try{
+        waitingServiceWorker.postMessage({ type:"SKIP_WAITING" });
+      }catch(error){
+        reloadAfterUpdate = false;
+        updateButton.disabled = false;
+        laterButton.disabled = false;
+        updateButton.textContent = "Update now";
+        console.error("Could not activate the waiting service worker.", error);
+        KE.Utils.toast("Could not start the update. Please try again.", "error");
+      }
+    });
+
+    navigator.serviceWorker.register("service-worker.js", { updateViaCache:"none" })
+      .then(registration => {
+        function showUpdateIfReady(worker){
+          if(!worker || !navigator.serviceWorker.controller) return;
+          waitingServiceWorker = worker;
+          prompt.hidden = false;
+        }
+
+        registration.addEventListener("updatefound", () => {
+          const installing = registration.installing;
+          if(!installing) return;
+          installing.addEventListener("statechange", () => {
+            if(installing.state === "installed") showUpdateIfReady(registration.waiting || installing);
+          });
+        });
+
+        showUpdateIfReady(registration.waiting);
+        return registration.update();
+      })
+      .catch(error => console.error("Service worker update failed:", error));
+  }
 
   function initInstallPrompt(){
     const overlay = document.getElementById("install-prompt");

@@ -13,7 +13,11 @@ KE.registerTool = function(id, renderFn){
 
 KE.Router = (function(){
   const main = () => document.getElementById("main-content");
+  const DASHBOARD_PINS_KEY = "dashboard-pinned-tools";
+  const DASHBOARD_HIDDEN_CATEGORIES_KEY = "dashboard-hidden-categories";
+  const DEFAULT_DASHBOARD_TOOLS = ["sgpa","json","compressor","qr"];
   let activeCleanup = null;
+  let dashboardCustomizing = false;
 
   function currentRoute(){
     const hash = location.hash.replace(/^#\/?/, "");
@@ -111,7 +115,41 @@ KE.Router = (function(){
     }
   }
 
-  function toolCard(t){
+  function dashboardPins(){
+    const saved = KE.Storage.get(DASHBOARD_PINS_KEY, null);
+    const legacy = KE.Favorites.list();
+    const ids = Array.isArray(saved) ? saved : legacy.length ? legacy.slice(0, 8) : DEFAULT_DASHBOARD_TOOLS;
+    return [...new Set(ids)].filter(id => KE.getTool(id));
+  }
+
+  function hiddenDashboardCategories(){
+    const saved = KE.Storage.get(DASHBOARD_HIDDEN_CATEGORIES_KEY, []);
+    const categoryIds = new Set(KE.CATEGORY_ORDER.map(category => category.id));
+    return new Set(Array.isArray(saved) ? saved.filter(id => categoryIds.has(id)) : []);
+  }
+
+  function saveDashboardSetting(key, value){
+    if(KE.Storage.set(key, value)) return true;
+    KE.Utils.toast("Could not save your dashboard settings.", "error");
+    return false;
+  }
+
+  function createDashboardAction(text, label, onClick, disabled = false){
+    const button = KE.Utils.el("button", {
+      class:"btn btn-ghost btn-sm dashboard-card-action",
+      type:"button",
+      title:label,
+      "aria-label":label,
+      onclick:event => {
+        event.stopPropagation();
+        onClick();
+      },
+    }, text);
+    button.disabled = disabled;
+    return button;
+  }
+
+  function toolCard(t, options = {}){
     const fav = KE.Favorites.isFav(t.id);
     const toolIcon = KE.Utils.el("div", { class:"tool-ico" });
     toolIcon.innerHTML = KE.Icons.svg(t.icon);
@@ -133,14 +171,42 @@ KE.Router = (function(){
       KE.Utils.el("div", { class:"tool-name" }, t.name),
       KE.Utils.el("div", { class:"tool-cat" }, t.catLabel),
     ]);
+    if(options.customizing){
+      const actions = KE.Utils.el("div", { class:"dashboard-card-actions" });
+      actions.appendChild(createDashboardAction(
+        options.pinned ? "Unpin" : "Pin",
+        options.pinned ? `Remove ${t.name} from Quick Access` : `Pin ${t.name} to Quick Access`,
+        options.onPin,
+      ));
+      if(options.canMove){
+        actions.appendChild(createDashboardAction("↑", `Move ${t.name} earlier`, options.onMoveUp, options.first));
+        actions.appendChild(createDashboardAction("↓", `Move ${t.name} later`, options.onMoveDown, options.last));
+      }
+      card.appendChild(actions);
+    }
     return card;
   }
 
   function renderDashboard(container){
+    const pins = dashboardPins();
+    const hiddenCategories = hiddenDashboardCategories();
     const wrap = KE.Utils.el("div");
     wrap.appendChild(KE.Utils.el("div", { class:"page-head" }, [
       KE.Utils.el("h1", {}, "Welcome to ToolNest"),
       KE.Utils.el("p", {}, "What do you want to do today?"),
+    ]));
+    const customizeButton = KE.Utils.el("button", {
+      class:"btn btn-secondary",
+      type:"button",
+      "aria-pressed":String(dashboardCustomizing),
+      onclick:() => {
+        dashboardCustomizing = !dashboardCustomizing;
+        render();
+      },
+    }, dashboardCustomizing ? "Done customizing" : "Customize dashboard");
+    wrap.appendChild(KE.Utils.el("div", { class:"dashboard-customize-toolbar" }, [
+      KE.Utils.el("p", { class:"helper-text" }, "Pin tools, arrange Quick Access, and choose which categories appear here."),
+      customizeButton,
     ]));
 
     const dashSearchIcon = KE.Utils.el("span", { class:"ico" });
@@ -152,13 +218,69 @@ KE.Router = (function(){
     ]);
     wrap.appendChild(searchBar);
 
-    // Quick access: favorites first, else defaults
-    const favIds = KE.Favorites.list();
-    const quickIds = favIds.length ? favIds.slice(0,8) : ["sgpa","json","compressor","qr"];
-    const quickTools = quickIds.map(id => KE.getTool(id)).filter(Boolean);
-    wrap.appendChild(KE.Utils.el("div", { class:"section-title" }, favIds.length ? "Favorite Tools" : "Quick Access"));
+    if(dashboardCustomizing){
+      const settings = KE.Utils.el("section", { class:"dashboard-customization", "aria-label":"Dashboard customization" });
+      settings.appendChild(KE.Utils.el("h2", {}, "Customize your dashboard"));
+      settings.appendChild(KE.Utils.el("p", { class:"helper-text" }, "Use Pin on any tool card, then reorder pinned tools in Quick Access. Hidden categories remain available in the sidebar and search."));
+      const categoryOptions = KE.Utils.el("div", { class:"dashboard-category-options" });
+      KE.CATEGORY_ORDER.forEach(category => {
+        const checkbox = KE.Utils.el("input", { type:"checkbox", checked:String(!hiddenCategories.has(category.id)) });
+        checkbox.checked = !hiddenCategories.has(category.id);
+        checkbox.addEventListener("change", () => {
+          const next = hiddenDashboardCategories();
+          if(checkbox.checked) next.delete(category.id);
+          else next.add(category.id);
+          if(saveDashboardSetting(DASHBOARD_HIDDEN_CATEGORIES_KEY, [...next])) render();
+        });
+        categoryOptions.appendChild(KE.Utils.el("label", { class:"dashboard-category-option" }, [
+          checkbox,
+          KE.Utils.el("span", {}, category.label),
+        ]));
+      });
+      const showAllButton = KE.Utils.el("button", {
+        class:"btn btn-ghost btn-sm",
+        type:"button",
+        onclick:() => {
+          if(saveDashboardSetting(DASHBOARD_HIDDEN_CATEGORIES_KEY, [])) render();
+        },
+      }, "Show all categories");
+      settings.appendChild(categoryOptions);
+      settings.appendChild(showAllButton);
+      wrap.appendChild(settings);
+    }
+
+    const quickTools = pins.map(id => KE.getTool(id)).filter(Boolean);
+    wrap.appendChild(KE.Utils.el("div", { class:"section-title" }, [
+      "Quick Access",
+      KE.Utils.el("span", { class:"count" }, `${quickTools.length} pinned`),
+    ]));
     const quickGrid = KE.Utils.el("div", { class:"tool-grid" });
-    quickTools.forEach(t => quickGrid.appendChild(toolCard(t)));
+    quickTools.forEach((t, index) => quickGrid.appendChild(toolCard(t, {
+      customizing:dashboardCustomizing,
+      pinned:true,
+      canMove:true,
+      first:index === 0,
+      last:index === quickTools.length - 1,
+      onPin:() => {
+        const next = dashboardPins().filter(id => id !== t.id);
+        if(saveDashboardSetting(DASHBOARD_PINS_KEY, next)) render();
+      },
+      onMoveUp:() => {
+        const next = dashboardPins(), current = next.indexOf(t.id);
+        if(current <= 0) return;
+        [next[current - 1], next[current]] = [next[current], next[current - 1]];
+        if(saveDashboardSetting(DASHBOARD_PINS_KEY, next)) render();
+      },
+      onMoveDown:() => {
+        const next = dashboardPins(), current = next.indexOf(t.id);
+        if(current < 0 || current >= next.length - 1) return;
+        [next[current + 1], next[current]] = [next[current], next[current + 1]];
+        if(saveDashboardSetting(DASHBOARD_PINS_KEY, next)) render();
+      },
+    })));
+    if(!quickTools.length){
+      quickGrid.appendChild(KE.Utils.el("div", { class:"empty-state" }, "No pinned tools yet. Customize your dashboard and pin a tool below."));
+    }
     wrap.appendChild(quickGrid);
 
     // Recently used
@@ -174,12 +296,23 @@ KE.Router = (function(){
 
     // Browse all, by category
     KE.CATEGORY_ORDER.forEach(cat => {
+      if(hiddenCategories.has(cat.id)) return;
       const items = KE.Registry.filter(t => t.cat === cat.id);
       wrap.appendChild(KE.Utils.el("div", { class:"section-title" }, [
         cat.label, KE.Utils.el("span", { class:"count" }, `${items.length} tools`)
       ]));
       const grid = KE.Utils.el("div", { class:"tool-grid" });
-      items.forEach(t => grid.appendChild(toolCard(t)));
+      items.forEach(t => grid.appendChild(toolCard(t, {
+        customizing:dashboardCustomizing,
+        pinned:pins.includes(t.id),
+        onPin:() => {
+          const next = dashboardPins();
+          const index = next.indexOf(t.id);
+          if(index >= 0) next.splice(index, 1);
+          else next.push(t.id);
+          if(saveDashboardSetting(DASHBOARD_PINS_KEY, next)) render();
+        },
+      })));
       wrap.appendChild(grid);
     });
 

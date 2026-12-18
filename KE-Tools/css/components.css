@@ -72,6 +72,18 @@
   white-space:nowrap; flex-shrink:0;
 }
 
+.pwa-update-prompt{
+  position:fixed; top:72px; right:18px; z-index:220; display:flex; align-items:center;
+  justify-content:space-between; gap:18px; width:min(520px,calc(100vw - 28px));
+  padding:14px 16px; border:1px solid var(--border); border-radius:var(--radius-md);
+  background:var(--bg-1); color:var(--text-1); box-shadow:var(--shadow);
+}
+.pwa-update-prompt[hidden]{ display:none; }
+.pwa-update-copy{ display:grid; gap:4px; }
+.pwa-update-copy strong{ font-size:13.5px; }
+.pwa-update-copy span{ color:var(--text-3); font-size:12px; line-height:1.4; }
+.pwa-update-actions{ display:flex; flex:none; gap:6px; }
+
 .toast-stack{ position:fixed; bottom:20px; right:20px; z-index:300; display:flex; flex-direction:column; gap:10px; }
 .toast{
   background:var(--bg-2); border:1px solid var(--border); color:var(--text-1);
@@ -131,6 +143,11 @@
 .profile-menu .pm-email{ padding:0 10px 8px; font-size:11.5px; color:var(--text-3); border-bottom:1px solid var(--border-soft); margin-bottom:6px; }
 .profile-menu .pm-item{ padding:9px 10px; font-size:13px; border-radius:var(--radius-sm); cursor:pointer; color:var(--text-2); }
 .profile-menu .pm-item:hover{ background:var(--bg-2); color:var(--text-1); }
+
+@media(max-width:520px){
+  .pwa-update-prompt{ top:64px; right:10px; width:calc(100vw - 20px); align-items:flex-start; flex-direction:column; gap:10px; }
+  .pwa-update-actions{ width:100%; justify-content:flex-end; }
+}
 
 /* Extended utility compatibility aliases */
 .btn-primary,

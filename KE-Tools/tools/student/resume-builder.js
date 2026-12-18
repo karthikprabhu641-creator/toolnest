@@ -60,7 +60,7 @@ KE.registerTool("resume-builder", function(container){
       ],
     },
   };
-  const sectionOrder = Object.keys(sections);
+  const sectionOrder = ["summary", ...Object.keys(sections), "skills"];
   const defaultTemplate = "classic";
   const themeAccent = window.getComputedStyle
     ? window.getComputedStyle(document.documentElement).getPropertyValue("--blue").trim()
@@ -86,6 +86,7 @@ KE.registerTool("resume-builder", function(container){
             <div class="form-group"><label for="resume-template">Template</label><select id="resume-template">
               <option value="classic">Classic</option><option value="modern">Modern</option>
               <option value="minimal">Minimal</option><option value="academic">Academic</option>
+              <option value="ats">ATS-friendly</option>
             </select></div>
             <div class="form-group"><label for="resume-accent">Accent color</label><input id="resume-accent" type="color" value="${defaultAccent}"></div>
           </div>
@@ -119,6 +120,9 @@ KE.registerTool("resume-builder", function(container){
             <div class="form-group"><label for="resume-location">Location</label><input id="resume-location" type="text" autocomplete="address-level2" placeholder="City, Country"></div>
             <div class="form-group"><label for="resume-link">Portfolio or LinkedIn</label><input id="resume-link" type="text" placeholder="https://..."></div>
           </div>
+        </section>
+        <section class="resume-builder-group" data-resume-section="summary">
+          <div class="resume-builder-group-heading"><h3>Summary</h3></div>
           <div class="form-row">
             <div class="form-group"><label for="resume-summary-title">Section heading</label><input id="resume-summary-title" type="text" value="Summary"></div>
             <div class="form-group"><label for="resume-summary">Summary</label><textarea id="resume-summary" rows="4" placeholder="A short introduction highlighting your strengths and goals"></textarea></div>
@@ -148,7 +152,7 @@ KE.registerTool("resume-builder", function(container){
           <div class="resume-builder-group-heading"><input class="resume-section-title" type="text" data-resume-title="awards" aria-label="Awards section title" value="Awards"><div class="resume-section-actions"><button type="button" class="btn btn-ghost btn-sm" data-resume-move="up" data-resume-type="awards" aria-label="Move awards section up" title="Move up">↑</button><button type="button" class="btn btn-ghost btn-sm" data-resume-move="down" data-resume-type="awards" aria-label="Move awards section down" title="Move down">↓</button><button type="button" class="btn btn-secondary btn-sm" data-resume-add="awards">Add award</button></div></div>
           <div class="resume-entry-list" data-resume-list="awards"></div>
         </section>
-        <section class="resume-builder-group">
+        <section class="resume-builder-group" data-resume-section="skills">
           <h3>Skills</h3>
           <div class="form-group"><label for="resume-skills-title">Section heading</label><input id="resume-skills-title" type="text" value="Skills"></div>
           <div class="form-group"><label for="resume-skills">Skills</label><textarea id="resume-skills" rows="3" placeholder="Separate skills with commas or new lines"></textarea></div>
@@ -200,6 +204,7 @@ KE.registerTool("resume-builder", function(container){
     if(!entries.length) return;
     const section = document.createElement("section");
     section.className = "resume-preview-section";
+    applyPreviewSectionSettings(section, type);
     addText(section, "h2", title);
     entries.forEach(item => {
       const row = document.createElement("div");
@@ -228,6 +233,72 @@ KE.registerTool("resume-builder", function(container){
     });
     preview.appendChild(section);
   }
+
+  function applyPreviewSectionSettings(section, type){
+    const breakBefore = container.querySelector(`[data-resume-break="${type}"]`);
+    if(breakBefore && breakBefore.checked) section.classList.add("resume-page-break-before");
+  }
+
+  function createSectionManagement(section, type, title){
+    section.dataset.resumeSection = type;
+    let heading = section.querySelector(".resume-builder-group-heading");
+    let actions;
+    if(!heading){
+      heading = document.createElement("div");
+      heading.className = "resume-builder-group-heading";
+      const headingTitle = section.querySelector("h3");
+      if(headingTitle) heading.appendChild(headingTitle);
+      actions = document.createElement("div");
+      actions.className = "resume-section-actions";
+      heading.appendChild(actions);
+      section.insertBefore(heading, section.firstChild);
+    }else{
+      actions = heading.querySelector(".resume-section-actions");
+    }
+
+    if(!actions){
+      actions = document.createElement("div");
+      actions.className = "resume-section-actions";
+      heading.appendChild(actions);
+    }
+    if(!actions.querySelector(`[data-resume-move][data-resume-type="${type}"]`)){
+      ["up", "down"].forEach(direction => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-ghost btn-sm";
+        button.dataset.resumeMove = direction;
+        button.dataset.resumeType = type;
+        button.setAttribute("aria-label", `Move ${title.toLowerCase()} section ${direction}`);
+        button.title = direction === "up" ? "Move up" : "Move down";
+        button.textContent = direction === "up" ? "↑" : "↓";
+        actions.appendChild(button);
+      });
+    }
+
+    const visibleLabel = document.createElement("label");
+    visibleLabel.className = "resume-section-setting";
+    const visible = document.createElement("input");
+    visible.type = "checkbox";
+    visible.checked = true;
+    visible.dataset.resumeVisible = type;
+    visible.setAttribute("aria-label", `Show ${title.toLowerCase()} section`);
+    visibleLabel.append(visible, document.createTextNode(" Show"));
+
+    const breakLabel = document.createElement("label");
+    breakLabel.className = "resume-section-setting";
+    const breakBefore = document.createElement("input");
+    breakBefore.type = "checkbox";
+    breakBefore.dataset.resumeBreak = type;
+    breakBefore.setAttribute("aria-label", `Start ${title.toLowerCase()} on a new page when printing`);
+    breakLabel.append(breakBefore, document.createTextNode(" New page"));
+    actions.append(visibleLabel, breakLabel);
+  }
+
+  createSectionManagement(container.querySelector('[data-resume-section="summary"]'), "summary", "Summary");
+  createSectionManagement(container.querySelector('[data-resume-section="skills"]'), "skills", "Skills");
+  Object.keys(sections).forEach(type => {
+    createSectionManagement(container.querySelector(`[data-resume-section="${type}"]`), type, sections[type].title);
+  });
 
   function updatePreview(){
     const preview = container.querySelector("#resume-builder-print");
@@ -259,29 +330,35 @@ KE.registerTool("resume-builder", function(container){
     header.appendChild(headerContent);
     preview.appendChild(header);
 
-    const summary = container.querySelector("#resume-summary").value.trim();
-    if(summary){
-      const section = document.createElement("section");
-      section.className = "resume-preview-section";
-      addText(section, "h2", container.querySelector("#resume-summary-title").value || "Summary");
-      addText(section, "p", summary, "resume-preview-summary");
-      preview.appendChild(section);
-    }
-
     sectionOrder.forEach(type => {
+      if(!container.querySelector(`[data-resume-visible="${type}"]`).checked) return;
+      if(type === "summary"){
+        const summary = container.querySelector("#resume-summary").value.trim();
+        if(!summary) return;
+        const section = document.createElement("section");
+        section.className = "resume-preview-section";
+        applyPreviewSectionSettings(section, type);
+        addText(section, "h2", container.querySelector("#resume-summary-title").value || "Summary");
+        addText(section, "p", summary, "resume-preview-summary");
+        preview.appendChild(section);
+        return;
+      }
+      if(type === "skills"){
+        const skills = container.querySelector("#resume-skills").value
+          .split(/[,\n;]/).map(skill => skill.trim()).filter(Boolean);
+        if(!skills.length) return;
+        const section = document.createElement("section");
+        section.className = "resume-preview-section";
+        applyPreviewSectionSettings(section, type);
+        addText(section, "h2", container.querySelector("#resume-skills-title").value || "Skills");
+        addText(section, "p", skills.join("  ·  "), "resume-preview-skills");
+        preview.appendChild(section);
+        return;
+      }
       const titleInput = container.querySelector(`[data-resume-title="${type}"]`);
       addResumeSection(preview, titleInput.value.trim() || sections[type].title, type);
     });
 
-    const skills = container.querySelector("#resume-skills").value
-      .split(/[,\n;]/).map(skill => skill.trim()).filter(Boolean);
-    if(skills.length){
-      const section = document.createElement("section");
-      section.className = "resume-preview-section";
-      addText(section, "h2", container.querySelector("#resume-skills-title").value || "Skills");
-      addText(section, "p", skills.join("  ·  "), "resume-preview-skills");
-      preview.appendChild(section);
-    }
   }
 
   Object.keys(sections).forEach(type => {
@@ -297,6 +374,9 @@ KE.registerTool("resume-builder", function(container){
   }
 
   container.addEventListener("input", updatePreview);
+  container.addEventListener("change", event => {
+    if(event.target instanceof HTMLInputElement && (event.target.matches("[data-resume-visible]") || event.target.matches("[data-resume-break]"))) updatePreview();
+  });
   ["#resume-template", "#resume-accent", "#resume-font", "#resume-density"].forEach(selector => {
     container.querySelector(selector).addEventListener("change", updatePreview);
   });
@@ -369,12 +449,14 @@ KE.registerTool("resume-builder", function(container){
     container.querySelector("#resume-density").value = "regular";
     container.querySelector("#resume-summary-title").value = "Summary";
     container.querySelector("#resume-skills-title").value = "Skills";
+    container.querySelectorAll("[data-resume-visible]").forEach(field => { field.checked = true; });
+    container.querySelectorAll("[data-resume-break]").forEach(field => { field.checked = false; });
     Object.keys(sections).forEach(type => {
       container.querySelector(`[data-resume-title="${type}"]`).value = sections[type].title;
     });
     photoDataUrl = "";
     container.querySelector("#resume-photo-remove").disabled = true;
-    sectionOrder.splice(0, sectionOrder.length, ...Object.keys(sections));
+    sectionOrder.splice(0, sectionOrder.length, "summary", ...Object.keys(sections), "skills");
     updateSectionOrderButtons();
     Object.keys(sections).forEach(type => {
       const list = container.querySelector(`[data-resume-list="${type}"]`);

@@ -5,7 +5,7 @@
    (PDF.js, pdf-lib, pdfmake, Tesseract, QR/Barcode) still require
    an internet connection the first time they load.
    ============================================ */
-const CACHE_NAME = "ke-tools-v58";
+const CACHE_NAME = "ke-tools-v59";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -155,11 +155,20 @@ self.addEventListener("periodicsync", (event) => {
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      cache.addAll(CORE_ASSETS.map(asset => new Request(asset, { cache:"reload" })))
-    ).catch(() => {})
+    Promise.all([
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.addAll(CORE_ASSETS.map(asset => new Request(asset, { cache:"reload" })))
+      ).catch(() => {}),
+      // The v58 page reloads on controllerchange and cannot display the new opt-in prompt.
+      caches.has("ke-tools-v58").then(hasLegacyCache => {
+        if(hasLegacyCache) return self.skipWaiting();
+      }),
+    ])
   );
-  self.skipWaiting();
+});
+
+self.addEventListener("message", (event) => {
+  if(event.data && event.data.type === "SKIP_WAITING") event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("activate", (event) => {

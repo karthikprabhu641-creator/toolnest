@@ -157,6 +157,8 @@ table.data-table td.actions{ width:36px; text-align:center; }
 .resume-builder-group-heading h3{ margin:0; }
 .resume-section-title{ width:min(190px,42%); min-width:110px; padding:6px 8px; font-size:14px; font-weight:700; }
 .resume-section-actions{ display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:5px; }
+.resume-section-setting{ display:inline-flex; align-items:center; gap:4px; color:var(--text-3); font-size:11px; white-space:nowrap; }
+.resume-section-setting input{ width:14px; height:14px; margin:0; accent-color:var(--blue); }
 .resume-photo-action{ max-width:150px; }
 .resume-builder-form .form-row{ margin-bottom:0; }
 .resume-builder-form .form-group{ flex:1; min-width:0; }
@@ -201,6 +203,20 @@ table.data-table td.actions{ width:36px; text-align:center; }
 .resume-page[data-template="minimal"] .resume-preview-section h2{ border-bottom:0; letter-spacing:.02em; }
 .resume-page[data-template="academic"] .resume-page-header{ justify-content:center; text-align:center; }
 .resume-page[data-template="academic"] .resume-preview-section h2{ text-transform:none; letter-spacing:0; border-bottom:1px solid var(--resume-accent,#2563eb); }
+.resume-page[data-template="ats"]{ color:#111; font-family:Arial,Helvetica,sans-serif !important; }
+.resume-page[data-template="ats"] .resume-page-header{ display:block; border:0; border-bottom:1px solid #222; text-align:left; }
+.resume-page[data-template="ats"] .resume-page-header h1{ color:#111; }
+.resume-page[data-template="ats"] .resume-preview-photo{ display:none; }
+.resume-page[data-template="ats"] .resume-preview-section h2{
+  color:#111; border-bottom:1px solid #555; border-left:0; padding:0 0 4px;
+  letter-spacing:0; text-transform:uppercase;
+}
+.resume-page[data-template="ats"] .resume-preview-entry-heading h3,
+.resume-page[data-template="ats"] .resume-preview-headline,
+.resume-page[data-template="ats"] .resume-preview-contact,
+.resume-page[data-template="ats"] .resume-preview-subtitle,
+.resume-page[data-template="ats"] .resume-preview-summary,
+.resume-page[data-template="ats"] .resume-preview-skills{ color:#111; }
 
 @media (max-width: 900px){
   .resume-builder-layout{ grid-template-columns:1fr; }
@@ -229,4 +245,5 @@ table.data-table td.actions{ width:36px; text-align:center; }
     border:0 !important; border-radius:0 !important; box-shadow:none !important;
     color:#111827 !important; background:#fff !important; print-color-adjust:exact; -webkit-print-color-adjust:exact;
   }
+  .resume-preview-section.resume-page-break-before{ break-before:page; page-break-before:always; }
 }

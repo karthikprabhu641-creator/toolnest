@@ -50,6 +50,17 @@
     </nav>
   </div>
 
+  <aside id="pwa-update-prompt" class="pwa-update-prompt" role="status" aria-live="polite" hidden>
+    <div class="pwa-update-copy">
+      <strong>Update ready</strong>
+      <span>A reload is needed to update ToolNest. Save any unsaved work first.</span>
+    </div>
+    <div class="pwa-update-actions">
+      <button type="button" class="btn btn-accent btn-sm" id="pwa-update-now">Update now</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="pwa-update-later">Later</button>
+    </div>
+  </aside>
+
   <div id="install-prompt" class="install-overlay hidden" aria-hidden="true">
     <section class="install-card" role="dialog" aria-modal="true" aria-labelledby="install-title" aria-describedby="install-description">
       <img class="install-logo" src="assets/toolnest-inside-logo.png" alt="" />
@@ -148,20 +159,6 @@
 
   <script src="js/app.js"></script>
 
-  <script>
-    if ('serviceWorker' in navigator) {
-      if (navigator.serviceWorker.controller) {
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          window.location.reload();
-        }, { once: true });
-      }
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' })
-          .then(registration => registration.update())
-          .catch(error => console.error('Service worker update failed:', error));
-      });
-    }
-  </script>
 </body>
 
 </html>

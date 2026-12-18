@@ -22,6 +22,12 @@ reminders use Vercel Functions, Upstash QStash, and Web Push.
    On supported browsers, ToolNest offers an install card on entry; choose
    **Install app** to use the browser's PWA installation prompt, or select
    **Don't show me again** when dismissing the card.
+   The dashboard can pin and reorder Quick Access tools and hide dashboard
+   categories. Resume Builder includes Classic, Modern, Minimal, Academic, and
+   ATS-friendly templates, section visibility/reordering, and print page breaks.
+   When a new app version is ready, choose **Update now** to reload or **Later**
+   to keep working; an older installed version may reload once while switching
+   to this update flow.
    The mobile reminder backend is available only after its environment
    variables are configured in Vercel.
 
