@@ -7,6 +7,7 @@
   KE.registerTool("game-2048", function (container) {
     let grid = [];
     let score = 0;
+    let gameEnded = false;
     let best = Number(localStorage.getItem("tn-2048-best") || 0);
 
     container.innerHTML = `
@@ -21,7 +22,7 @@
         <button type="button" class="btn btn-secondary" data-dir="down">↓</button>
         <button type="button" class="btn btn-secondary" data-dir="right">→</button>
       </div>
-      <div class="helper-text" id="g2048-status" style="text-align:center;margin-top:10px;">Swipe, use arrow keys, or tap buttons to merge tiles.</div>
+      <div class="helper-text" id="g2048-status" role="status" aria-live="polite" style="text-align:center;margin-top:10px;">Swipe, use arrow keys, or tap buttons to merge tiles.</div>
     `;
 
     const boardEl = container.querySelector("#g2048-board");
@@ -84,6 +85,7 @@
     }
 
     function move(dir) {
+      if (gameEnded) return;
       const prev = JSON.stringify(grid);
       if (dir === "left") {
         grid = grid.map((row) => slideLine(row));
@@ -107,7 +109,11 @@
           try { localStorage.setItem("tn-2048-best", String(best)); } catch (_) {}
         }
         render();
-        if (!canMove()) statusEl.textContent = "No moves left! Tap New game to try again.";
+        if (!canMove()) {
+          gameEnded = true;
+          statusEl.textContent = `GAME OVER — No moves left. Final score: ${score}.`;
+          statusEl.classList.add("game-end-message");
+        }
       }
     }
 
@@ -134,7 +140,9 @@
     function start() {
       grid = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
       score = 0;
+      gameEnded = false;
       statusEl.textContent = "Swipe, use arrow keys, or tap buttons to merge tiles.";
+      statusEl.classList.remove("game-end-message");
       spawn();
       spawn();
       render();
@@ -151,19 +159,6 @@
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
       if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? "right" : "left");
       else move(dy > 0 ? "down" : "up");
-    }, { passive: true });
-
-    let sx = 0, sy = 0;
-    canvas.addEventListener("touchstart", (e) => {
-      if (e.touches[0]) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }
-    }, { passive: true });
-    canvas.addEventListener("touchend", (e) => {
-      if (!e.changedTouches[0]) return;
-      const dx = e.changedTouches[0].clientX - sx;
-      const dy = e.changedTouches[0].clientY - sy;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
-      if (Math.abs(dx) > Math.abs(dy)) setDirection(dx > 0 ? "right" : "left");
-      else setDirection(dy > 0 ? "down" : "up");
     }, { passive: true });
 
     const onKey = (e) => {
@@ -200,7 +195,7 @@
         <button type="button" class="btn btn-secondary" data-sdir="down">↓</button>
         <button type="button" class="btn btn-secondary" data-sdir="right">→</button>
       </div>
-      <div class="helper-text" id="snake-status" style="text-align:center;margin-top:8px;">Use arrow keys, swipe, or D-pad.</div>
+      <div class="helper-text" id="snake-status" role="status" aria-live="polite" style="text-align:center;margin-top:8px;">Use arrow keys, swipe, or D-pad.</div>
     `;
 
     const canvas = container.querySelector("#snake-canvas");
@@ -252,7 +247,8 @@
       ) {
         alive = false;
         clearInterval(timer);
-        statusEl.textContent = `Game over! Final score: ${score}`;
+        statusEl.textContent = `GAME OVER — Final score: ${score}.`;
+        statusEl.classList.add("game-end-message");
         return;
       }
       snake.unshift(head);
@@ -275,6 +271,7 @@
       alive = true;
       scoreEl.textContent = "Score: 0";
       statusEl.textContent = "Use arrow keys, swipe, or D-pad.";
+      statusEl.classList.remove("game-end-message");
       placeFood();
       draw();
       timer = setInterval(tick, 145);
@@ -318,7 +315,7 @@
         <button type="button" class="btn btn-accent" id="ms-reset">New board</button>
       </div>
       <div id="ms-grid" style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;max-width:340px;margin:0 auto;"></div>
-      <div class="helper-text" id="ms-status" style="text-align:center;margin-top:10px;">Tap a tile to reveal. Avoid 10 mines!</div>
+      <div class="helper-text" id="ms-status" role="status" aria-live="polite" style="text-align:center;margin-top:10px;">Tap a tile to reveal. Avoid 10 mines!</div>
     `;
 
     const gridEl = container.querySelector("#ms-grid");
@@ -344,16 +341,19 @@
       if (cell.mine) {
         gameOver = true;
         board.flat().forEach((x) => { if (x.mine) x.open = true; });
-        statusEl.textContent = "Boom! You hit a mine.";
+        statusEl.textContent = "BOOM! GAME OVER — You hit a mine.";
+        statusEl.classList.add("game-end-message");
         return;
       }
       if (cell.adj === 0) {
         neighbors(r, c).forEach(([nr, nc]) => reveal(nr, nc));
       }
+      if (gameOver) return;
       const safeLeft = board.flat().filter((x) => !x.mine && !x.open).length;
       if (safeLeft === 0) {
         gameOver = true;
-        statusEl.textContent = "You cleared the board! Victory!";
+        statusEl.textContent = "BOARD CLEARED! You win!";
+        statusEl.classList.add("game-end-message");
       }
     }
 
@@ -395,6 +395,7 @@
 
     function start() {
       gameOver = false;
+      statusEl.classList.remove("game-end-message");
       board = Array.from({ length: N }, () =>
         Array.from({ length: N }, () => ({ mine: false, open: false, flag: false, adj: 0 }))
       );
@@ -427,7 +428,7 @@
 
     container.innerHTML = `
       <div class="btn-row" style="justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <div class="helper-text" id="wg-status">Guess the 5-letter word in 6 tries.</div>
+        <div class="helper-text" id="wg-status" role="status" aria-live="polite">Guess the 5-letter word in 6 tries.</div>
         <button type="button" class="btn btn-secondary" id="wg-reset">New word</button>
       </div>
       <div id="wg-board" style="display:grid;grid-template-rows:repeat(6,1fr);gap:6px;max-width:290px;margin:0 auto;"></div>
@@ -457,10 +458,12 @@
       guesses.push(current);
       if (current === target) {
         done = true;
-        statusEl.textContent = `Nice! You solved ${target} in ${guesses.length} tries.`;
+        statusEl.textContent = `SOLVED! ${target} in ${guesses.length} tries.`;
+        statusEl.classList.add("game-end-message");
       } else if (guesses.length >= 6) {
         done = true;
-        statusEl.textContent = `Out of tries! The word was ${target}.`;
+        statusEl.textContent = `GAME OVER — The word was ${target}.`;
+        statusEl.classList.add("game-end-message");
       }
       current = "";
       render();
@@ -519,6 +522,7 @@
       current = "";
       done = false;
       statusEl.textContent = "Guess the 5-letter word in 6 tries.";
+      statusEl.classList.remove("game-end-message");
       render();
     }
 
@@ -550,7 +554,7 @@
 
     container.innerHTML = `
       <div class="btn-row" style="justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <div class="helper-text" id="simon-status" style="font-weight:700;">Tap Start to play!</div>
+        <div class="helper-text" id="simon-status" role="status" aria-live="polite" style="font-weight:700;">Tap Start to play!</div>
         <button type="button" class="btn btn-accent" id="simon-start">Start</button>
       </div>
       <div id="simon-pads" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:300px;margin:0 auto;"></div>
@@ -629,7 +633,8 @@
           }
         } else {
           locked = true;
-          statusEl.textContent = `Wrong pad! You reached Round ${round}. Tap Start to retry.`;
+          statusEl.textContent = `GAME OVER — Wrong pad. You reached round ${round}.`;
+          statusEl.classList.add("game-end-message");
         }
       };
       padBtns.push(btn);
@@ -640,6 +645,7 @@
       clearTimers();
       seq = [];
       round = 0;
+      statusEl.classList.remove("game-end-message");
       nextRound();
     };
     container._cleanup = () => {

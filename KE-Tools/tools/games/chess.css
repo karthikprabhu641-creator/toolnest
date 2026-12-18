@@ -7,7 +7,25 @@
   background:var(--bg-2); color:var(--text-2); font-size:13px; font-weight:600;
 }
 .chess-status.is-check{ color:#8b4513; border-color:#d6a64f; background:#fff4d8; }
-.chess-status.is-finished{ color:var(--blue); }
+.chess-status.is-finished{
+  min-height:70px; justify-content:center; border-color:#dc2626; background:#fff0ee;
+  color:#dc2626; font-size:clamp(20px,4vw,32px); font-weight:900; text-align:center;
+  animation:game-end-announcement .75s ease-out 3;
+}
+.game-end-message{
+  min-width:0; max-width:100%; overflow-wrap:anywhere;
+  color:#dc2626; font-size:clamp(20px,4vw,32px); font-weight:900;
+  line-height:1.2; text-align:center; text-shadow:0 2px 8px #dc262633;
+  animation:game-end-announcement .75s ease-out 3;
+}
+@keyframes game-end-announcement{
+  0%{ opacity:.4; transform:scale(.82); }
+  60%{ opacity:1; transform:scale(1.08); }
+  100%{ opacity:1; transform:scale(1); }
+}
+@media (prefers-reduced-motion:reduce){
+  .chess-status.is-finished,.game-end-message{ animation:none; }
+}
 .chess-layout{ display:grid; grid-template-columns:minmax(0,1.35fr) minmax(190px,.65fr); align-items:start; gap:14px; }
 .chess-board-wrap{ width:100%; min-width:0; }
 .chess-board{

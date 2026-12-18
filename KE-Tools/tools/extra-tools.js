@@ -5,6 +5,12 @@ window.KE = window.KE || {};
   const U = KE.Utils;
   const esc = U.escapeHtml;
   const text = (value) => String(value == null ? "" : value);
+  function announceGameEnd(element, message){
+    element.textContent = message;
+    element.classList.remove("game-end-message");
+    void element.offsetWidth;
+    element.classList.add("game-end-message");
+  }
   const makeInput = (id, label, type, value, step) =>
     `<div class="form-group"><label for="${id}">${esc(label)}</label><input id="${id}" type="${type || "number"}" value="${esc(value == null ? "" : value)}" ${step ? `step="${step}"` : ""}></div>`;
 
@@ -570,22 +576,23 @@ window.KE = window.KE || {};
   pdfTool("pdf-reverse-pages","reverse");
 
   KE.registerTool("rock-paper-scissors",function(container){
-    container.innerHTML=`<div class="btn-row">${["Rock","Paper","Scissors"].map(choice=>`<button type="button" class="btn btn-accent" data-choice="${choice}">${choice}</button>`).join("")}</div><div class="result-panel" id="rps-result">Choose your move.</div><div class="helper-text" id="rps-score">Wins: 0 · Losses: 0 · Draws: 0</div>`;
+    container.innerHTML=`<div class="btn-row">${["Rock","Paper","Scissors"].map(choice=>`<button type="button" class="btn btn-accent" data-choice="${choice}">${choice}</button>`).join("")}</div><div class="result-panel" id="rps-result" role="status" aria-live="polite">Choose your move.</div><div class="helper-text" id="rps-score">Wins: 0 · Losses: 0 · Draws: 0</div>`;
     let wins=0,losses=0,draws=0;
     container.querySelectorAll("[data-choice]").forEach(button=>button.onclick=()=>{
       const player=button.dataset.choice,computer=["Rock","Paper","Scissors"][Math.floor(Math.random()*3)];
       const outcome=player===computer?"Draw":(player==="Rock"&&computer==="Scissors")||(player==="Paper"&&computer==="Rock")||(player==="Scissors"&&computer==="Paper")?"You win!":"You lose.";
       if(outcome==="Draw")draws++;else if(outcome==="You win!")wins++;else losses++;
-      container.querySelector("#rps-result").textContent=`You: ${player} · ToolNest: ${computer}\n${outcome}`;
+      announceGameEnd(container.querySelector("#rps-result"),`${outcome.toUpperCase()} — You: ${player} · ToolNest: ${computer}`);
       container.querySelector("#rps-score").textContent=`Wins: ${wins} · Losses: ${losses} · Draws: ${draws}`;
     });
   });
   KE.registerTool("memory-match",function(container){
     const symbols=["🍋","🌿","🍊","🌼","🍇","🌙","⭐","🍒"];
     let cards=[],open=[],matched=0,lock=false,revealTimeout=0;
-    container.innerHTML=`<div class="helper-text" id="memory-status">Find matching pairs.</div><div id="memory-board" style="display:grid;grid-template-columns:repeat(4,minmax(52px,1fr));gap:10px;margin-top:12px;max-width:520px"></div><button type="button" class="btn btn-secondary" id="memory-reset" style="margin-top:14px">New game</button>`;
+    container.innerHTML=`<div class="helper-text" id="memory-status" role="status" aria-live="polite">Find matching pairs.</div><div id="memory-board" style="display:grid;grid-template-columns:repeat(4,minmax(52px,1fr));gap:10px;margin-top:12px;max-width:520px"></div><button type="button" class="btn btn-secondary" id="memory-reset" style="margin-top:14px">New game</button>`;
     const board=container.querySelector("#memory-board");
-    function start(){clearTimeout(revealTimeout);cards=[...symbols,...symbols].sort(()=>Math.random()-.5).map(symbol=>({symbol,matched:false}));open=[];matched=0;lock=false;render();}
+    const status=container.querySelector("#memory-status");
+    function start(){clearTimeout(revealTimeout);cards=[...symbols,...symbols].sort(()=>Math.random()-.5).map(symbol=>({symbol,matched:false}));open=[];matched=0;lock=false;status.textContent="Find matching pairs.";status.classList.remove("game-end-message");render();}
     function render(){
       board.replaceChildren();
       cards.forEach((card,index)=>{
@@ -594,7 +601,7 @@ window.KE = window.KE || {};
         button.onclick=()=>{
           if(lock||open.includes(index)||card.matched)return;
           open.push(index);render();
-          if(open.length===2){lock=true;const [a,b]=open;if(cards[a].symbol===cards[b].symbol){cards[a].matched=cards[b].matched=true;matched+=2;open=[];lock=false;container.querySelector("#memory-status").textContent=matched===cards.length?"You found every pair!":"Match found.";render();}else revealTimeout=setTimeout(()=>{open=[];lock=false;render();},700);}
+          if(open.length===2){lock=true;const [a,b]=open;if(cards[a].symbol===cards[b].symbol){cards[a].matched=cards[b].matched=true;matched+=2;open=[];lock=false;if(matched===cards.length)announceGameEnd(status,"YOU FOUND EVERY PAIR!");else status.textContent="Match found.";render();}else revealTimeout=setTimeout(()=>{open=[];lock=false;render();},700);}
         };
         board.appendChild(button);
       });
@@ -606,10 +613,12 @@ window.KE = window.KE || {};
     let deck=[];
     container.innerHTML=`<div class="btn-row"><button type="button" class="btn btn-accent" id="card-draw">Draw card</button><button type="button" class="btn btn-secondary" id="card-reset">Shuffle deck</button></div><div class="result-panel" id="card-result" style="text-align:center;font-size:64px;min-height:120px">🂠</div><div class="helper-text" id="card-left"></div>`;
     const result=container.querySelector("#card-result"),left=container.querySelector("#card-left");
-    function shuffle(){deck=suits.flatMap(suit=>ranks.map(rank=>({suit,rank}))).sort(()=>Math.random()-.5);result.textContent="🂠";left.textContent="52 cards in the deck.";}
+    function shuffle(){deck=suits.flatMap(suit=>ranks.map(rank=>({suit,rank}))).sort(()=>Math.random()-.5);result.textContent="🂠";left.textContent="52 cards in the deck.";left.classList.remove("game-end-message");}
     container.querySelector("#card-draw").onclick=()=>{
-      if(!deck.length){left.textContent="The deck is empty. Shuffle to start again.";return;}
-      const card=deck.pop();result.textContent=`${card.rank}${card.suit}`;result.style.color=(card.suit==="♥"||card.suit==="♦")?"#c0392b":"var(--text-1)";left.textContent=`${deck.length} card(s) left.`;
+      if(!deck.length)return;
+      const card=deck.pop();result.textContent=`${card.rank}${card.suit}`;result.style.color=(card.suit==="♥"||card.suit==="♦")?"#c0392b":"var(--text-1)";
+      if(deck.length)left.textContent=`${deck.length} card(s) left.`;
+      else announceGameEnd(left,"DECK COMPLETE! All 52 cards drawn.");
     };
     container.querySelector("#card-reset").onclick=shuffle;shuffle();
   });
@@ -617,25 +626,27 @@ window.KE = window.KE || {};
     container.innerHTML=`<div class="result-panel" id="reaction-area" style="min-height:190px;display:grid;place-items:center;text-align:center;cursor:pointer;user-select:none">Tap Start, then tap when the panel turns green.</div><button type="button" class="btn btn-accent" id="reaction-start">Start test</button><div class="helper-text" id="reaction-best"></div>`;
     const area=container.querySelector("#reaction-area"),start=container.querySelector("#reaction-start"),best=container.querySelector("#reaction-best");
     let state="idle",timeout=0,started=0;
-    function reset(){clearTimeout(timeout);state="idle";area.style.background="";area.textContent="Tap Start, then tap when the panel turns green.";start.disabled=false;}
+    function reset(){clearTimeout(timeout);state="idle";area.style.background="";area.textContent="Tap Start, then tap when the panel turns green.";area.classList.remove("game-end-message");start.disabled=false;}
     start.onclick=()=>{reset();state="waiting";start.disabled=true;area.textContent="Wait for green...";timeout=setTimeout(()=>{if(state!=="waiting")return;state="ready";started=performance.now();area.style.background="#76c893";area.textContent="TAP NOW!";},1000+Math.random()*3000);};
     area.onclick=()=>{
       if(state==="waiting"){clearTimeout(timeout);state="early";area.textContent="Too soon! Try again.";start.disabled=false;}
-      else if(state==="ready"){const ms=Math.round(performance.now()-started);state="result";area.style.background="";area.textContent=`${ms} ms`;best.textContent=ms<200?"Excellent reflexes!":ms<350?"Good reaction time.":"Try again to improve.";start.disabled=false;}
+      else if(state==="ready"){const ms=Math.round(performance.now()-started);state="result";area.style.background="";announceGameEnd(area,`TEST COMPLETE — ${ms} ms`);best.textContent=ms<200?"Excellent reflexes!":ms<350?"Good reaction time.":"Try again to improve.";start.disabled=false;}
     };
     container._cleanup=()=>clearTimeout(timeout);
   });
   KE.registerTool("higher-lower",function(container){
-    let target=1,attempts=0;
-    container.innerHTML=`<div class="form-group"><label for="guess-number">Guess an integer (1–100)</label><input id="guess-number" type="number" min="1" max="100"></div><div class="btn-row"><button type="button" class="btn btn-accent" id="guess-submit">Guess</button><button type="button" class="btn btn-secondary" id="guess-new">New number</button></div><div class="result-panel" id="guess-result">I have picked a number.</div>`;
+    let target=1,attempts=0,done=false;
+    container.innerHTML=`<div class="form-group"><label for="guess-number">Guess an integer (1–100)</label><input id="guess-number" type="number" min="1" max="100"></div><div class="btn-row"><button type="button" class="btn btn-accent" id="guess-submit">Guess</button><button type="button" class="btn btn-secondary" id="guess-new">New number</button></div><div class="result-panel" id="guess-result" role="status" aria-live="polite">I have picked a number.</div>`;
     const result=container.querySelector("#guess-result"),input=container.querySelector("#guess-number");
-    function reset(){target=Math.floor(Math.random()*100)+1;attempts=0;input.value="";result.textContent="I have picked a new number.";}
+    const submit=container.querySelector("#guess-submit");
+    function reset(){target=Math.floor(Math.random()*100)+1;attempts=0;done=false;input.disabled=false;submit.disabled=false;input.value="";result.textContent="I have picked a new number.";result.classList.remove("game-end-message");}
     container.querySelector("#guess-new").onclick=reset;
-    container.querySelector("#guess-submit").onclick=()=>{
+    submit.onclick=()=>{
+      if(done)return;
       const guess=Number(input.value);
       if(!Number.isInteger(guess)||guess<1||guess>100){U.toast("Enter a whole number from 1 to 100.","error");return;}
       attempts++;
-      if(guess===target)result.textContent=`Correct! It took ${attempts} guess(es).`;
+      if(guess===target){done=true;input.disabled=true;submit.disabled=true;announceGameEnd(result,`CORRECT! You won in ${attempts} guess(es).`);}
       else result.textContent=guess<target?"Higher!":"Lower!";
     };
     reset();
