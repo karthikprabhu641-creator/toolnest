@@ -5,7 +5,7 @@
    (PDF.js, pdf-lib, pdfmake, Tesseract, QR/Barcode) still require
    an internet connection the first time they load.
    ============================================ */
-const CACHE_NAME = "ke-tools-v50";
+const CACHE_NAME = "ke-tools-v52";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -122,7 +122,7 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   const route = event.notification.data && event.notification.data.route;
-  const allowedRoutes = new Set(["quick-notes", "checklist", "study-planner"]);
+  const allowedRoutes = new Set(["quick-notes", "checklist", "study-planner", "about", "dashboard"]);
   event.notification.close();
   if (!allowedRoutes.has(route)) return;
 
@@ -137,6 +137,20 @@ self.addEventListener("notificationclick", (event) => {
     }
     return self.clients.openWindow(target.href);
   }));
+});
+
+self.addEventListener("periodicsync", (event) => {
+  if (event.tag !== "toolnest-daily-8am") return;
+  event.waitUntil(
+    self.registration.showNotification("Good morning from ToolNest", {
+      body: "Your 180+ everyday tools, calculators, PDF utilities & games are ready whenever you need them.",
+      icon: "./assets/toolnest-logo-192.png",
+      badge: "./assets/toolnest-logo-192.png",
+      tag: "toolnest-daily-8am",
+      renotify: true,
+      data: { route: "dashboard" },
+    })
+  );
 });
 
 self.addEventListener("install", (event) => {
