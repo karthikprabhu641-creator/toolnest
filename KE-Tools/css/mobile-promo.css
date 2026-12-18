@@ -105,6 +105,28 @@
     border-radius: 999px;
     padding: 6px 12px;
   }
+
+  .mobile-promo-tap-play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 4;
+    padding: 14px 26px;
+    font-family: var(--font-heading, sans-serif);
+    font-size: 16px;
+    font-weight: 700;
+    color: #fffdf7;
+    background: #df6647;
+    border: 3px solid #3b392f;
+    border-radius: 999px;
+    box-shadow: 4px 5px 0 rgba(41, 40, 31, 0.22);
+    cursor: pointer;
+  }
+
+  .mobile-promo-tap-play.is-hidden {
+    display: none;
+  }
 }
 
 @media (min-width: 641px) {

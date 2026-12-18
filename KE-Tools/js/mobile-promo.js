@@ -1,7 +1,7 @@
 /* ============================================
    ToolNest — Mobile-Only Intro Video Controller
-   Plays first on mobile (<= 640px) with Skip after 5s,
-   then opens the normal ToolNest application.
+   Plays first on mobile (<= 640px) with voice & sound,
+   Skip button after 5s, then opens the normal app.
    Never loads or plays on desktop/tablet (> 640px).
    ============================================ */
 (function () {
@@ -15,10 +15,8 @@
   }
 
   function initMobileIntro() {
-    // Never load or show on desktop or tablet
     if (!isMobileViewport()) return;
 
-    // Already watched or skipped in this session
     try {
       if (sessionStorage.getItem(SEEN_KEY) === "1") return;
     } catch (_) {}
@@ -35,8 +33,9 @@
     const video = document.createElement("video");
     video.className = "mobile-promo-video";
     video.src = VIDEO_SRC;
-    video.muted = true;
-    video.defaultMuted = true;
+    video.muted = false;
+    video.defaultMuted = false;
+    video.volume = 1;
     video.autoplay = true;
     video.playsInline = true;
     video.setAttribute("playsinline", "");
@@ -46,15 +45,7 @@
 
     const topBar = document.createElement("div");
     topBar.className = "mobile-promo-top-bar";
-
-    const muteBtn = document.createElement("button");
-    muteBtn.type = "button";
-    muteBtn.className = "mobile-promo-btn";
-    muteBtn.textContent = "Unmute";
-
-    const rightWrap = document.createElement("div");
-    rightWrap.style.display = "flex";
-    rightWrap.style.alignItems = "center";
+    topBar.style.justifyContent = "flex-end";
 
     const countdownEl = document.createElement("span");
     countdownEl.className = "mobile-promo-countdown";
@@ -65,14 +56,17 @@
     skipBtn.className = "mobile-promo-btn mobile-promo-skip is-hidden";
     skipBtn.textContent = "Skip ›";
 
-    rightWrap.appendChild(countdownEl);
-    rightWrap.appendChild(skipBtn);
+    topBar.appendChild(countdownEl);
+    topBar.appendChild(skipBtn);
 
-    topBar.appendChild(muteBtn);
-    topBar.appendChild(rightWrap);
+    const playTapOverlay = document.createElement("button");
+    playTapOverlay.type = "button";
+    playTapOverlay.className = "mobile-promo-tap-play is-hidden";
+    playTapOverlay.textContent = "▶ Tap to Play";
 
     stage.appendChild(video);
     stage.appendChild(topBar);
+    stage.appendChild(playTapOverlay);
     overlay.appendChild(stage);
     document.body.appendChild(overlay);
 
@@ -123,22 +117,20 @@
 
     video.addEventListener("ended", closeIntro);
     video.addEventListener("error", closeIntro);
-
     skipBtn.addEventListener("click", closeIntro);
 
-    muteBtn.addEventListener("click", () => {
-      video.muted = !video.muted;
-      muteBtn.textContent = video.muted ? "Unmute" : "Mute";
-      if (video.paused) {
-        video.play().catch(() => {});
-      }
+    playTapOverlay.addEventListener("click", () => {
+      video.muted = false;
+      video.play().then(() => {
+        playTapOverlay.classList.add("is-hidden");
+      }).catch(() => {});
     });
 
     const playPromise = video.play();
     if (playPromise && typeof playPromise.catch === "function") {
       playPromise.catch(() => {
-        // If browser blocks autoplay, let user tap to play or wait 5s to skip
-        muteBtn.textContent = "Tap to Play";
+        // Mobile browser blocked unmuted autoplay before gesture: show clean tap-to-play button
+        playTapOverlay.classList.remove("is-hidden");
       });
     }
   }

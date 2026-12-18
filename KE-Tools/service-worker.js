@@ -5,7 +5,7 @@
    (PDF.js, pdf-lib, pdfmake, Tesseract, QR/Barcode) still require
    an internet connection the first time they load.
    ============================================ */
-const CACHE_NAME = "ke-tools-v46";
+const CACHE_NAME = "ke-tools-v47";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -18,6 +18,7 @@ const CORE_ASSETS = [
   "./css/responsive.css",
   "./css/glass.css",
   "./css/papermorphism.css",
+  "./css/mobile-promo.css",
   "./js/utils.js",
   "./js/icons.js",
   "./js/storage.js",
@@ -26,6 +27,7 @@ const CORE_ASSETS = [
   "./js/favorites.js",
   "./js/recent.js",
   "./js/search.js",
+  "./js/mobile-promo.js",
   "./js/router.js",
   "./js/app.js",
   "./tools/audio/audio.js",
@@ -156,8 +158,9 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  // Only handle same-origin GET requests; let CDN library requests pass through normally.
+  // Only handle same-origin GET requests; let CDN and video/range requests pass through normally.
   if(event.request.method !== "GET" || url.origin !== self.location.origin) return;
+  if(event.request.headers.has("range") || url.pathname.endsWith(".mp4")) return;
 
   event.respondWith(
     caches.match(event.request).then((cached) => {
