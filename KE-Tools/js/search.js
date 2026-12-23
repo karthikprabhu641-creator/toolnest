@@ -192,6 +192,54 @@ KE.Registry = [
   { id:"minesweeper", name:"Minesweeper", cat:"games", catLabel:"Games", icon:"game", kw:"minesweeper puzzle mines flags" },
   { id:"word-guess", name:"Word Guess", cat:"games", catLabel:"Games", icon:"game", kw:"word guess wordle 5 letter puzzle" },
   { id:"simon-says", name:"Simon Says", cat:"games", catLabel:"Games", icon:"game", kw:"simon says memory sequence colors" },
+
+  // ---------- Phase 1: Student ----------
+  { id:"citation-generator", name:"Bibliography & Citation Generator", cat:"student", catLabel:"Student", icon:"note", kw:"citation bibliography apa mla chicago source" },
+  { id:"gpa-requirement", name:"GPA Requirement Calculator", cat:"student", catLabel:"Student", icon:"calculator", kw:"gpa target required remaining credits" },
+  { id:"assignment-time-estimator", name:"Assignment Time Estimator", cat:"student", catLabel:"Student", icon:"clock", kw:"assignment work estimate pages hours timeline" },
+  { id:"semester-grade-simulator", name:"Semester Grade Simulator", cat:"student", catLabel:"Student", icon:"calculator", kw:"semester grade weighted assessment simulator" },
+  { id:"reading-comprehension-timer", name:"Reading Comprehension Timer", cat:"student", catLabel:"Student", icon:"timer", kw:"reading comprehension test timing wpm questions" },
+  { id:"formula-sheet", name:"Formula & Equation Sheet", cat:"student", catLabel:"Student", icon:"book", kw:"formula equations math physics chemistry statistics" },
+  { id:"assignment-deadline-tracker", name:"Assignment Deadline Tracker", cat:"student", catLabel:"Student", icon:"calendar", kw:"assignment deadline due date tracker" },
+  { id:"lab-report-builder", name:"Lab Report Outline Builder", cat:"student", catLabel:"Student", icon:"note", kw:"lab report experiment purpose method results conclusion" },
+  { id:"plagiarism-risk-checklist", name:"Plagiarism Risk Checklist", cat:"student", catLabel:"Student", icon:"checklist", kw:"plagiarism academic integrity citation checklist" },
+  { id:"scholarship-eligibility", name:"Scholarship Eligibility Calculator", cat:"student", catLabel:"Student", icon:"target", kw:"scholarship eligibility gpa income service profile" },
+
+  // ---------- Phase 1: Developer ----------
+  { id:"api-request-builder", name:"API Request Builder", cat:"developer", catLabel:"Developer", icon:"globe", kw:"api request fetch http rest json" },
+  { id:"api-response-formatter", name:"API Response Formatter", cat:"developer", catLabel:"Developer", icon:"code", kw:"api response json formatter prettify" },
+  { id:"cron-expression-builder", name:"Cron Expression Builder", cat:"developer", catLabel:"Developer", icon:"clock", kw:"cron schedule expression builder" },
+  { id:"cron-expression-explainer", name:"Cron Expression Explainer", cat:"developer", catLabel:"Developer", icon:"clock", kw:"cron schedule expression explain fields" },
+  { id:"http-status-reference", name:"HTTP Status Code Reference", cat:"developer", catLabel:"Developer", icon:"globe", kw:"http status code reference 200 404 500" },
+  { id:"http-header-analyzer", name:"HTTP Header Analyzer", cat:"developer", catLabel:"Developer", icon:"code", kw:"http header request response analyzer" },
+  { id:"graphql-formatter", name:"GraphQL Query Formatter", cat:"developer", catLabel:"Developer", icon:"code", kw:"graphql query format beautify" },
+  { id:"json-yaml-diff", name:"JSON/YAML Diff Checker", cat:"developer", catLabel:"Developer", icon:"code", kw:"json yaml text diff compare" },
+  { id:"env-variable-converter", name:"Environment Variable Converter", cat:"developer", catLabel:"Developer", icon:"code", kw:"environment variable env json key value converter" },
+  { id:"regex-explanation", name:"Regex Explanation Generator", cat:"developer", catLabel:"Developer", icon:"/.*/", kw:"regex regular expression explanation constructs" },
+
+  // ---------- Phase 1: Time & Date ----------
+  { id:"meeting-time-planner", name:"Meeting Time Planner", cat:"time", catLabel:"Time & Date", icon:"calendar", kw:"meeting time planner utc duration" },
+  { id:"world-clock-dashboard", name:"World Clock Dashboard", cat:"time", catLabel:"Time & Date", icon:"globe", kw:"world clock timezone multiple cities" },
+  { id:"dst-calendar", name:"DST Calendar", cat:"time", catLabel:"Time & Date", icon:"calendar", kw:"daylight saving timezone dst offset" },
+  { id:"sunrise-sunset", name:"Sunrise & Sunset Calculator", cat:"time", catLabel:"Time & Date", icon:"globe", kw:"sunrise sunset coordinates latitude longitude" },
+  { id:"moon-phase", name:"Moon Phase Calculator", cat:"time", catLabel:"Time & Date", icon:"globe", kw:"moon phase lunar illumination date" },
+  { id:"shift-schedule", name:"Shift Schedule Calculator", cat:"time", catLabel:"Time & Date", icon:"calendar", kw:"shift work schedule consecutive days" },
+  { id:"time-card", name:"Time Card Calculator", cat:"time", catLabel:"Time & Date", icon:"clock", kw:"time card clock in clock out break decimal hours" },
+  { id:"timezone-meeting-overlap", name:"Time Zone Meeting Overlap", cat:"time", catLabel:"Time & Date", icon:"globe", kw:"timezone meeting overlap compare cities" },
+  { id:"countdown-dashboard", name:"Countdown Event Dashboard", cat:"time", catLabel:"Time & Date", icon:"timer", kw:"countdown event dashboard live seconds" },
+  { id:"recurring-date-scheduler", name:"Recurring Date Scheduler", cat:"time", catLabel:"Time & Date", icon:"calendar", kw:"recurring dates interval schedule occurrences" },
+
+  // ---------- Phase 1: Text & Language ----------
+  { id:"language-detector", name:"Language Detector", cat:"text", catLabel:"Text & Language", icon:"globe", kw:"language detector script text heuristic" },
+  { id:"online-translator", name:"Online Text Translator", cat:"text", catLabel:"Text & Language", icon:"globe", kw:"translator online libretranslate language text" },
+  { id:"text-summarizer", name:"Text Summarizer", cat:"text", catLabel:"Text & Language", icon:"note", kw:"text summarizer extractive summary passage" },
+  { id:"sentiment-analyzer", name:"Sentiment Analyzer", cat:"text", catLabel:"Text & Language", icon:"activity", kw:"sentiment positive negative neutral text" },
+  { id:"grammar-style-checker", name:"Grammar & Style Checker", cat:"text", catLabel:"Text & Language", icon:"note", kw:"grammar style checker repeated spaces weak wording" },
+  { id:"word-cloud", name:"Word Cloud Generator", cat:"text", catLabel:"Text & Language", icon:"note", kw:"word cloud frequency words text" },
+  { id:"keyword-extractor", name:"Keyword Extractor", cat:"text", catLabel:"Text & Language", icon:"note", kw:"keyword extraction frequency text seo" },
+  { id:"readability-analyzer", name:"Readability Grade Analyzer", cat:"text", catLabel:"Text & Language", icon:"note", kw:"readability flesch grade sentence syllable" },
+  { id:"text-transliteration", name:"Text Transliteration", cat:"text", catLabel:"Text & Language", icon:"code", kw:"transliteration latin accent normalization text" },
+  { id:"pronunciation-guide", name:"Pronunciation Guide Generator", cat:"text", catLabel:"Text & Language", icon:"volume", kw:"pronunciation speech synthesis speak word phrase" },
 ];
 
 KE.CATEGORY_ORDER = [
