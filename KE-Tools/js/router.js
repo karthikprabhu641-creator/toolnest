@@ -191,7 +191,8 @@ KE.Router = (function(){
     const pins = dashboardPins();
     const hiddenCategories = hiddenDashboardCategories();
     const wrap = KE.Utils.el("div");
-    wrap.appendChild(KE.Utils.el("div", { class:"page-head" }, [
+    wrap.appendChild(KE.Utils.el("div", { class:"page-head paper-hero" }, [
+      KE.Utils.el("span", { class:"paper-hero-fold", "aria-hidden":"true" }),
       KE.Utils.el("h1", {}, "Welcome to ToolNest"),
       KE.Utils.el("p", {}, "What do you want to do today?"),
     ]));
@@ -205,7 +206,6 @@ KE.Router = (function(){
       },
     }, dashboardCustomizing ? "Done customizing" : "Customize dashboard");
     wrap.appendChild(KE.Utils.el("div", { class:"dashboard-customize-toolbar" }, [
-      KE.Utils.el("p", { class:"helper-text" }, "Pin tools, arrange Quick Access, and choose which categories appear here."),
       customizeButton,
     ]));
 
@@ -295,10 +295,15 @@ KE.Router = (function(){
     }
 
     // Browse all, by category
-    KE.CATEGORY_ORDER.forEach(cat => {
+    KE.CATEGORY_ORDER.forEach((cat, catIndex) => {
       if(hiddenCategories.has(cat.id)) return;
       const items = KE.Registry.filter(t => t.cat === cat.id);
-      wrap.appendChild(KE.Utils.el("div", { class:"section-title" }, [
+      const band = KE.Utils.el("section", {
+        class:"category-band",
+        "data-cat":cat.id,
+        "data-cat-shade":String(catIndex % 3),
+      });
+      band.appendChild(KE.Utils.el("div", { class:"section-title" }, [
         cat.label, KE.Utils.el("span", { class:"count" }, `${items.length} tools`)
       ]));
       const grid = KE.Utils.el("div", { class:"tool-grid" });
@@ -313,7 +318,8 @@ KE.Router = (function(){
           if(saveDashboardSetting(DASHBOARD_PINS_KEY, next)) render();
         },
       })));
-      wrap.appendChild(grid);
+      band.appendChild(grid);
+      wrap.appendChild(band);
     });
 
     wrap.appendChild(KE.Utils.el("footer", { class:"dashboard-footer" }, [
