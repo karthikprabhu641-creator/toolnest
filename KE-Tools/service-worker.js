@@ -5,7 +5,7 @@
    (PDF.js, pdf-lib, pdfmake, Tesseract, QR/Barcode) still require
    an internet connection the first time they load.
    ============================================ */
-const CACHE_NAME = "ke-tools-v87";
+const CACHE_NAME = "ke-tools-v88";
 const UPDATE_PROMPT_CACHE_VERSION = 59;
 const CORE_ASSETS = [
   "./",
@@ -173,12 +173,11 @@ self.addEventListener("periodicsync", (event) => {
   event.waitUntil(Promise.resolve());
 });
 
-async function notifyUpdateAvailableOnce() {
+async function notifyUpdateAvailableOnce(cacheNames) {
   try {
     if (!self.registration || typeof self.registration.showNotification !== "function") return;
     if (typeof Notification !== "undefined" && Notification.permission !== "granted") return;
-    const names = await caches.keys();
-    const isUpdate = names.some(name => {
+    const isUpdate = cacheNames.some(name => {
       const match = /^ke-tools-v(\d+)$/.exec(name);
       return match && name !== CACHE_NAME && Number(match[1]) >= UPDATE_PROMPT_CACHE_VERSION;
     });
@@ -206,15 +205,17 @@ self.addEventListener("install", (event) => {
       caches.open(CACHE_NAME).then((cache) =>
         cache.addAll(CORE_ASSETS.map(asset => new Request(asset, { cache:"reload" })))
       ).catch(() => {}),
-      // Older clients cannot display the opt-in update prompt.
       caches.keys().then(names => {
+        // Older clients cannot display the opt-in update prompt.
         const hasLegacyCache = names.some(name => {
           const match = /^ke-tools-v(\d+)$/.exec(name);
           return match && Number(match[1]) < UPDATE_PROMPT_CACHE_VERSION;
         });
-        if(hasLegacyCache) return self.skipWaiting();
+        return Promise.all([
+          hasLegacyCache ? self.skipWaiting() : Promise.resolve(),
+          notifyUpdateAvailableOnce(names),
+        ]);
       }),
-      notifyUpdateAvailableOnce(),
     ])
   );
 });

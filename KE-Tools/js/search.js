@@ -344,34 +344,47 @@ KE.CATEGORY_ORDER = [
 KE.getTool = function(id){ return KE.Registry.find(t => t.id === id); };
 
 KE.Search = (function(){
-  let modal, input, results, selectedIndex = 0, currentMatches = [];
+  let modal, input, results, resultsLabel, selectedIndex = 0, currentMatches = [], searchIndex = null;
 
-  function score(tool, q){
-    q = q.toLowerCase();
-    const name = tool.name.toLowerCase();
-    if(name === q) return 100;
-    if(name.startsWith(q)) return 80;
-    if(name.includes(q)) return 60;
-    if(tool.kw.includes(q)) return 40;
-    if(tool.catLabel.toLowerCase().includes(q)) return 20;
+  function getIndex(){
+    if(!searchIndex){
+      searchIndex = KE.Registry.map(t => ({
+        t,
+        nameLower: t.name.toLowerCase(),
+        catLower: t.catLabel.toLowerCase(),
+        kwLower: (t.kw || "").toLowerCase(),
+      }));
+    }
+    return searchIndex;
+  }
+
+  function score(entry, q){
+    if(entry.nameLower === q) return 100;
+    if(entry.nameLower.startsWith(q)) return 80;
+    if(entry.nameLower.includes(q)) return 60;
+    if(entry.kwLower.includes(q)) return 40;
+    if(entry.catLower.includes(q)) return 20;
     return 0;
   }
 
   function filter(q){
-    if(!q || !q.trim()) return KE.Registry.slice(0, 8);
-    return KE.Registry
-      .map(t => ({ t, s: score(t, q.trim()) }))
-      .filter(x => x.s > 0)
-      .sort((a,b) => b.s - a.s)
-      .map(x => x.t);
+    const trimmed = q ? q.trim().toLowerCase() : "";
+    if(!trimmed) return KE.Registry.slice(0, 8);
+    const matches = [];
+    const index = getIndex();
+    for(let i = 0; i < index.length; i++){
+      const s = score(index[i], trimmed);
+      if(s > 0) matches.push({ t: index[i].t, s });
+    }
+    matches.sort((a,b) => b.s - a.s);
+    return matches.map(x => x.t);
   }
 
   function renderResults(q){
     currentMatches = filter(q);
     selectedIndex = 0;
-    const labelEl = modal.querySelector(".search-results-label");
-    if(labelEl){
-      labelEl.textContent = q && q.trim()
+    if(resultsLabel){
+      resultsLabel.textContent = q && q.trim()
         ? `${currentMatches.length} matching ${currentMatches.length === 1 ? "tool" : "tools"}`
         : "Quick index";
     }
@@ -388,12 +401,6 @@ KE.Search = (function(){
         </div>
         <span class="search-result-arrow" aria-hidden="true">›</span>
       </div>`).join("");
-    results.querySelectorAll(".search-result-item").forEach(node => {
-      node.addEventListener("click", () => {
-        close();
-        KE.Router.navigate(node.dataset.id);
-      });
-    });
   }
 
   function open(){
@@ -432,8 +439,15 @@ KE.Search = (function(){
     document.body.appendChild(modal);
     input = modal.querySelector("input");
     results = modal.querySelector(".search-results");
+    resultsLabel = modal.querySelector(".search-results-label");
     const closeBtn = modal.querySelector(".search-close-btn");
 
+    results.addEventListener("click", (e) => {
+      const item = e.target instanceof Element ? e.target.closest(".search-result-item") : null;
+      if(!item) return;
+      close();
+      KE.Router.navigate(item.dataset.id);
+    });
     modal.addEventListener("click", (e) => { if(e.target === modal) close(); });
     if(closeBtn) closeBtn.addEventListener("click", close);
     input.addEventListener("input", KE.Utils.debounce(() => renderResults(input.value), 80));
