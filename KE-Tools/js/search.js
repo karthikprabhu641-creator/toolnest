@@ -288,6 +288,30 @@ KE.Registry = [
   { id:"word-scramble", name:"Word Scramble", cat:"games", catLabel:"Games", icon:"game", kw:"word scramble anagram guess" },
   { id:"battleship", name:"Battleship", cat:"games", catLabel:"Games", icon:"game", kw:"battleship grid ship guessing" },
   { id:"card-matching-race", name:"Card Matching Race", cat:"games", catLabel:"Games", icon:"game", kw:"card matching race memory timer" },
+
+  // ---------- Phase 3: Image ----------
+  { id:"exif-metadata-viewer", name:"EXIF Metadata Viewer", cat:"image", catLabel:"Image", icon:"image", kw:"exif metadata jpeg png file information" },
+  { id:"background-remover", name:"Background Remover", cat:"image", catLabel:"Image", icon:"scissors", kw:"background remover transparent color matching" },
+  { id:"image-collage-maker", name:"Image Collage Maker", cat:"image", catLabel:"Image", icon:"image", kw:"image collage photos grid" },
+  { id:"meme-caption-generator", name:"Meme Caption Generator", cat:"image", catLabel:"Image", icon:"note", kw:"meme caption text image" },
+  { id:"image-annotation-tool", name:"Image Annotation Tool", cat:"image", catLabel:"Image", icon:"edit", kw:"image annotation marker note" },
+  { id:"batch-image-renamer", name:"Batch Image Renamer", cat:"image", catLabel:"Image", icon:"shuffle", kw:"batch image rename filenames prefix" },
+  { id:"image-border-padding", name:"Image Border & Padding", cat:"image", catLabel:"Image", icon:"crop", kw:"image border padding canvas" },
+  { id:"image-upscaler", name:"AI Image Upscaler", cat:"image", catLabel:"Image", icon:"compressor", kw:"ai image upscale high quality browser" },
+  { id:"pixel-art-maker", name:"Pixel Art Maker", cat:"image", catLabel:"Image", icon:"palette", kw:"pixel art grid drawing" },
+  { id:"image-format-inspector", name:"Image Format Inspector", cat:"image", catLabel:"Image", icon:"image", kw:"image format mime dimensions signature" },
+
+  // ---------- Phase 3: Audio ----------
+  { id:"audio-bpm-detector", name:"Audio BPM Detector", cat:"audio", catLabel:"Audio", icon:"clock", kw:"audio bpm tempo detector" },
+  { id:"audio-key-detector", name:"Audio Key Detector", cat:"audio", catLabel:"Audio", icon:"volume", kw:"audio key tonal center detector" },
+  { id:"audio-loudness-analyzer", name:"Audio Loudness Analyzer", cat:"audio", catLabel:"Audio", icon:"volume", kw:"audio loudness peak rms dbfs" },
+  { id:"audio-loudness-normalizer", name:"Audio Loudness Normalizer", cat:"audio", catLabel:"Audio", icon:"volume", kw:"audio loudness normalize peak dbfs wav" },
+  { id:"podcast-chapter-builder", name:"Podcast Chapter Builder", cat:"audio", catLabel:"Audio", icon:"note", kw:"podcast chapter markers timestamps" },
+  { id:"multi-track-audio-mixer", name:"Multi-Track Audio Mixer", cat:"audio", catLabel:"Audio", icon:"paperclip", kw:"audio mixer multitrack combine" },
+  { id:"audio-looper", name:"Audio Looper", cat:"audio", catLabel:"Audio", icon:"shuffle", kw:"audio loop repeats wav" },
+  { id:"audio-room-reverb", name:"Audio Room Reverb", cat:"audio", catLabel:"Audio", icon:"volume", kw:"audio reverb room decay mix" },
+  { id:"audio-pitch-monitor", name:"Vocal Pitch Monitor", cat:"audio", catLabel:"Audio", icon:"activity", kw:"vocal pitch microphone frequency note" },
+  { id:"audio-transcription-translator", name:"Audio Transcription Translator", cat:"audio", catLabel:"Audio", icon:"globe", kw:"speech transcription translate microphone" },
 ];
 
 KE.CATEGORY_ORDER = [
