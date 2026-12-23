@@ -312,6 +312,18 @@ KE.Registry = [
   { id:"audio-room-reverb", name:"Audio Room Reverb", cat:"audio", catLabel:"Audio", icon:"volume", kw:"audio reverb room decay mix" },
   { id:"audio-pitch-monitor", name:"Vocal Pitch Monitor", cat:"audio", catLabel:"Audio", icon:"activity", kw:"vocal pitch microphone frequency note" },
   { id:"audio-transcription-translator", name:"Audio Transcription Translator", cat:"audio", catLabel:"Audio", icon:"globe", kw:"speech transcription translate microphone" },
+
+  // ---------- Phase 4: PDF ----------
+  { id:"pdf-table-extractor", name:"PDF Table Extractor", cat:"pdf", catLabel:"PDF", icon:"paperclip", kw:"pdf table text rows csv extractor" },
+  { id:"pdf-link-extractor", name:"PDF Link Extractor", cat:"pdf", catLabel:"PDF", icon:"link", kw:"pdf links url annotations extractor" },
+  { id:"pdf-attachment-extractor", name:"PDF Attachment Extractor", cat:"pdf", catLabel:"PDF", icon:"paperclip", kw:"pdf embedded attachment extractor" },
+  { id:"pdf-form-field-finder", name:"PDF Form Field Finder", cat:"pdf", catLabel:"PDF", icon:"edit", kw:"pdf form field finder interactive widget" },
+  { id:"pdf-form-filler", name:"PDF Form Filler", cat:"pdf", catLabel:"PDF", icon:"edit", kw:"pdf fill text form fields" },
+  { id:"pdf-text-redactor", name:"PDF Text Redactor", cat:"pdf", catLabel:"PDF", icon:"lock", kw:"pdf text redact privacy remove" },
+  { id:"pdf-compare", name:"PDF Compare", cat:"pdf", catLabel:"PDF", icon:"shuffle", kw:"pdf compare text differences" },
+  { id:"pdf-page-size-normalizer", name:"PDF Page Size Normalizer", cat:"pdf", catLabel:"PDF", icon:"crop", kw:"pdf page size a4 letter legal normalize" },
+  { id:"pdf-scan-deskewer", name:"PDF Scan Deskewer", cat:"pdf", catLabel:"PDF", icon:"rotate", kw:"pdf scan deskew straighten image" },
+  { id:"pdf-batch-page-exporter", name:"PDF Batch Page Exporter", cat:"pdf", catLabel:"PDF", icon:"image", kw:"pdf export batch pages png jpg" },
 ];
 
 KE.CATEGORY_ORDER = [
