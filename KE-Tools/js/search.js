@@ -240,6 +240,54 @@ KE.Registry = [
   { id:"readability-analyzer", name:"Readability Grade Analyzer", cat:"text", catLabel:"Text & Language", icon:"note", kw:"readability flesch grade sentence syllable" },
   { id:"text-transliteration", name:"Text Transliteration", cat:"text", catLabel:"Text & Language", icon:"code", kw:"transliteration latin accent normalization text" },
   { id:"pronunciation-guide", name:"Pronunciation Guide Generator", cat:"text", catLabel:"Text & Language", icon:"volume", kw:"pronunciation speech synthesis speak word phrase" },
+
+  // ---------- Phase 2: Calculators ----------
+  { id:"mortgage-calculator", name:"Mortgage Payment Calculator", cat:"calculators", catLabel:"Calculators", icon:"bank", kw:"mortgage payment loan interest years" },
+  { id:"loan-amortization", name:"Loan Amortization Calculator", cat:"calculators", catLabel:"Calculators", icon:"bank", kw:"loan amortization principal interest months" },
+  { id:"retirement-savings", name:"Retirement Savings Calculator", cat:"calculators", catLabel:"Calculators", icon:"bank", kw:"retirement savings investment return contribution" },
+  { id:"investment-return", name:"Investment Return Calculator", cat:"calculators", catLabel:"Calculators", icon:"percent", kw:"investment return annualized percentage" },
+  { id:"calorie-intake", name:"Calorie Intake Calculator", cat:"calculators", catLabel:"Calculators", icon:"activity", kw:"calorie intake bmr maintenance weight" },
+  { id:"macro-nutrient", name:"Macro Nutrient Calculator", cat:"calculators", catLabel:"Calculators", icon:"activity", kw:"macro nutrient protein carbohydrate fat calories" },
+  { id:"vat-gst", name:"VAT/GST Calculator", cat:"calculators", catLabel:"Calculators", icon:"percent", kw:"vat gst tax amount rate" },
+  { id:"salary-hourly", name:"Salary-to-Hourly Calculator", cat:"calculators", catLabel:"Calculators", icon:"bank", kw:"salary hourly weekly monthly annual" },
+  { id:"break-even", name:"Break-even Calculator", cat:"calculators", catLabel:"Calculators", icon:"calculator", kw:"break even fixed variable cost units revenue" },
+  { id:"debt-payoff", name:"Debt Payoff Calculator", cat:"calculators", catLabel:"Calculators", icon:"bank", kw:"debt payoff interest monthly payment" },
+
+  // ---------- Phase 2: Utilities ----------
+  { id:"weather-dashboard", name:"Weather Dashboard", cat:"utilities", catLabel:"Utilities", icon:"globe", kw:"weather temperature wind humidity rain coordinates" },
+  { id:"air-quality-checker", name:"Air Quality Checker", cat:"utilities", catLabel:"Utilities", icon:"activity", kw:"air quality aqi pm25 pm10 ozone no2" },
+  { id:"qr-code-scanner", name:"QR Code Scanner", cat:"utilities", catLabel:"Utilities", icon:"▦", kw:"qr code scan image barcode detector" },
+  { id:"barcode-scanner", name:"Barcode Scanner", cat:"utilities", catLabel:"Utilities", icon:"|||", kw:"barcode scan image code128 ean upc" },
+  { id:"device-specifications", name:"Device Specification Viewer", cat:"utilities", catLabel:"Utilities", icon:"monitor", kw:"device specifications cpu memory screen browser" },
+  { id:"download-speed-test", name:"Download Speed Test", cat:"utilities", catLabel:"Utilities", icon:"globe", kw:"download speed test mbps network" },
+  { id:"browser-storage-analyzer", name:"Browser Storage Analyzer", cat:"utilities", catLabel:"Utilities", icon:"database", kw:"browser localstorage storage quota usage" },
+  { id:"internet-ip-information", name:"Internet IP Information", cat:"utilities", catLabel:"Utilities", icon:"globe", kw:"ip address geolocation isp timezone" },
+  { id:"unit-price", name:"Unit Price Calculator", cat:"utilities", catLabel:"Utilities", icon:"calculator", kw:"unit price quantity package cost" },
+  { id:"url-security-checker", name:"URL Security Checker", cat:"utilities", catLabel:"Utilities", icon:"lock", kw:"url security https credentials hostname heuristic" },
+
+  // ---------- Phase 2: Productivity ----------
+  { id:"kanban-board", name:"Kanban Board", cat:"productivity", catLabel:"Productivity", icon:"note", kw:"kanban board todo in progress done tasks" },
+  { id:"meeting-agenda-builder", name:"Meeting Agenda Builder", cat:"productivity", catLabel:"Productivity", icon:"calendar", kw:"meeting agenda title date items" },
+  { id:"time-tracker", name:"Time Tracker", cat:"productivity", catLabel:"Productivity", icon:"clock", kw:"time tracker elapsed stopwatch local" },
+  { id:"decision-matrix", name:"Decision Matrix", cat:"productivity", catLabel:"Productivity", icon:"calculator", kw:"decision matrix options weighted scores rank" },
+  { id:"project-priority-matrix", name:"Project Priority Matrix", cat:"productivity", catLabel:"Productivity", icon:"target", kw:"project priority impact effort urgency" },
+  { id:"meeting-notes-formatter", name:"Meeting Notes Formatter", cat:"productivity", catLabel:"Productivity", icon:"note", kw:"meeting notes format attendees decisions actions" },
+  { id:"reading-list-manager", name:"Reading List Manager", cat:"productivity", catLabel:"Productivity", icon:"book", kw:"reading list unread reading finished" },
+  { id:"daily-journal", name:"Daily Journal", cat:"productivity", catLabel:"Productivity", icon:"note", kw:"daily journal diary local entry" },
+  { id:"goal-milestone-tracker", name:"Goal Milestone Tracker", cat:"productivity", catLabel:"Productivity", icon:"target", kw:"goal milestone target progress tracker" },
+  { id:"project-cost-estimator", name:"Project Cost Estimator", cat:"productivity", catLabel:"Productivity", icon:"calculator", kw:"project cost labor materials risk overhead" },
+
+  // ---------- Phase 2: Games ----------
+  { id:"sudoku", name:"Sudoku", cat:"games", catLabel:"Games", icon:"game", kw:"sudoku number puzzle grid" },
+  { id:"hangman", name:"Hangman", cat:"games", catLabel:"Games", icon:"game", kw:"hangman word guessing game" },
+  { id:"crossword-puzzle", name:"Crossword Puzzle", cat:"games", catLabel:"Games", icon:"game", kw:"crossword puzzle clues words" },
+  { id:"number-puzzle", name:"Number Puzzle", cat:"games", catLabel:"Games", icon:"game", kw:"number puzzle ascending sequence" },
+  { id:"sliding-puzzle", name:"Sliding Puzzle", cat:"games", catLabel:"Games", icon:"game", kw:"sliding puzzle tiles 8 puzzle" },
+  { id:"trivia-challenge", name:"Trivia Challenge", cat:"games", catLabel:"Games", icon:"game", kw:"trivia quiz challenge questions" },
+  { id:"pattern-memory", name:"Pattern Memory", cat:"games", catLabel:"Games", icon:"activity", kw:"pattern memory sequence colors" },
+  { id:"word-scramble", name:"Word Scramble", cat:"games", catLabel:"Games", icon:"game", kw:"word scramble anagram guess" },
+  { id:"battleship", name:"Battleship", cat:"games", catLabel:"Games", icon:"game", kw:"battleship grid ship guessing" },
+  { id:"card-matching-race", name:"Card Matching Race", cat:"games", catLabel:"Games", icon:"game", kw:"card matching race memory timer" },
 ];
 
 KE.CATEGORY_ORDER = [
