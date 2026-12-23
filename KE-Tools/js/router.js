@@ -690,6 +690,9 @@ KE.Router = (function(){
     updateCard.appendChild(updateSlot);
     container.appendChild(updateCard);
     if(KE.PwaUpdates) KE.PwaUpdates.mount(updateSlot);
+    container.appendChild(KE.Utils.el("p", {
+      style:"margin:22px 0 6px;text-align:center;font-size:11px;color:var(--muted-gray, #8C877E);letter-spacing:.03em;",
+    }, "develop & designed by K4RTH!K"));
   }
 
   function renderNotFound(container, route){

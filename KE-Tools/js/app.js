@@ -265,11 +265,12 @@
       window.innerWidth <= 768;
 
     let revealObserver;
-    const revealSelector =
-      "#main-content .page-head, #main-content .dash-search, #main-content .section-title, " +
-      "#main-content .tool-card, #main-content .card, #main-content .empty-state, " +
-      "#main-content .result-panel";
-    if(!isMobileLike && "IntersectionObserver" in window){
+    const revealSelector = isMobileLike
+      ? "#main-content .page-head, #main-content .dash-search, #main-content .category-band, #main-content .card, #main-content .dashboard-footer"
+      : "#main-content .page-head, #main-content .dash-search, #main-content .section-title, " +
+        "#main-content .category-band, #main-content .tool-card, #main-content .card, #main-content .empty-state, " +
+        "#main-content .result-panel, #main-content .dashboard-footer";
+    if("IntersectionObserver" in window){
       revealObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           if(entry.isIntersecting){
@@ -312,13 +313,11 @@
       });
     }
 
-    if(!isMobileLike){
-      setupReveal();
-      new MutationObserver(observeAddedReveals).observe(
-        document.getElementById("main-content"),
-        { childList:true, subtree:true }
-      );
-    }
+    setupReveal();
+    new MutationObserver(observeAddedReveals).observe(
+      document.getElementById("main-content"),
+      { childList:true, subtree:true }
+    );
     updateProgress();
     window.addEventListener("scroll", updateProgress, { passive:true });
     window.addEventListener("resize", updateProgress);
