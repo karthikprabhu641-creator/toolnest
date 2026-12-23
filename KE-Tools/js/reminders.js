@@ -5,6 +5,8 @@ KE.Reminders = (function(){
   const DEBOUNCE_MS = 1200;
   const LOCAL_ENABLED_KEY = "reminders:enabled";
   const DAILY_SENT_KEY = "reminders:daily-last-date";
+  const DAILY_MESSAGE_ID_KEY = "reminders:daily-message-id";
+  const DAILY_TIMEZONE_KEY = "reminders:daily-timezone";
   const TOOL_IDS = ["quick-notes", "checklist", "study-planner"];
   const TOOL_NAMES = {
     "quick-notes": "Quick Notes",
@@ -169,20 +171,6 @@ KE.Reminders = (function(){
     }, Math.min(wait, 2147483647));
   }
 
-  async function registerPeriodicDailySync(){
-    try {
-      if (!("serviceWorker" in navigator)) return;
-      const reg = await navigator.serviceWorker.ready;
-      if (reg && "periodicSync" in reg) {
-        await reg.periodicSync.register("toolnest-daily-8am", {
-          minInterval: 24 * 60 * 60 * 1000,
-        });
-      }
-    } catch (_) {
-      // periodicSync is optional and only available in installed Chromium PWAs
-    }
-  }
-
   function syncAllLocalTimers(){
     if (!isLocalEnabled()) return;
     TOOL_IDS.forEach(scheduleLocalTimer);
@@ -221,6 +209,38 @@ KE.Reminders = (function(){
     if (Notification.permission !== "granted") return null;
     const registration = await navigator.serviceWorker.ready;
     return registration.pushManager.getSubscription();
+  }
+
+  function getDeviceTimeZone(){
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    } catch (_) {
+      return "UTC";
+    }
+  }
+
+  async function scheduleBackendDaily(){
+    const subscription = await getSubscription();
+    if (!subscription) return;
+    const timezone = getDeviceTimeZone();
+    const previousMessageId = KE.Storage.get(DAILY_MESSAGE_ID_KEY, null);
+    const result = await sendRequest({
+      action: "schedule-daily",
+      subscription: subscription.toJSON(),
+      timezone,
+      previousMessageId: typeof previousMessageId === "string" ? previousMessageId : undefined,
+    });
+    KE.Storage.set(DAILY_MESSAGE_ID_KEY, result.messageId);
+    KE.Storage.set(DAILY_TIMEZONE_KEY, timezone);
+  }
+
+  async function cancelBackendDaily(){
+    const messageId = KE.Storage.get(DAILY_MESSAGE_ID_KEY, null);
+    if (typeof messageId === "string") {
+      try { await sendRequest({ action:"cancel-daily", messageId }); } catch (_) {}
+    }
+    KE.Storage.remove(DAILY_MESSAGE_ID_KEY);
+    KE.Storage.remove(DAILY_TIMEZONE_KEY);
   }
 
   function mount(container, toolId, hasContent, showControls = false){
@@ -283,6 +303,9 @@ KE.Reminders = (function(){
         subscribed = !!subscription;
         if (subscribed && state.dueAt && state.dueAt > Date.now() && hasContent()) {
           requestReconcile();
+        }
+        if (subscribed && !KE.Storage.get(DAILY_MESSAGE_ID_KEY, null)) {
+          void scheduleBackendDaily();
         }
       } catch (_) {}
       render();
@@ -409,9 +432,11 @@ KE.Reminders = (function(){
           saveState(toolId, state);
         }
         syncAllLocalTimers();
-        void registerPeriodicDailySync();
-        if (subscribed && showControls) await schedulePendingReminders();
-        else if (subscribed) requestReconcile();
+        if (subscribed) {
+          await scheduleBackendDaily();
+          if (showControls) await schedulePendingReminders();
+          else requestReconcile();
+        }
       } catch (error) {
         console.error("ToolNest notification setup failed:", error);
       } finally {
@@ -427,6 +452,7 @@ KE.Reminders = (function(){
         setLocalEnabled(false);
         clearTimeout(dailyTimer);
         dailyTimer = null;
+        await cancelBackendDaily();
         for (const id of TOOL_IDS) {
           clearTimeout(localTimers[id]);
           const saved = readState(id);

@@ -85,6 +85,11 @@ To enable delivery while ToolNest is closed:
    for notification permission. The section lists Quick Notes, Checklist, and
    Study Session Planner as the tools that can send reminders.
 
+   The daily Good Morning notification is scheduled by the server for 8:00 AM
+   in the device's IANA timezone. The server chains the next 8 AM delivery
+   after each successful delivery, so arbitrary periodic-sync wake times do not
+   trigger it.
+
 Keep all QStash and VAPID private keys in Vercel environment variables; never
 put them in client-side files or commit them. Running the site from a basic
 static file server does not run the reminder API.

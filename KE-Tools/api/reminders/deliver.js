@@ -3,8 +3,12 @@ const webpush = require("web-push");
 const {
   ALLOWED_TOOLS,
   getMissingEnvironment,
+  getLocalDateKey,
+  getNextLocalEightAm,
   getPublicUrl,
+  publishScheduledReminder,
   isValidSubscription,
+  isValidTimezone,
   sendJson,
 } = require("../../lib/reminders");
 
@@ -67,8 +71,9 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 400, { error: "The reminder payload is invalid." });
   }
   if (!payload ||
-      !ALLOWED_TOOLS.has(payload.toolId) ||
-      !isValidSubscription(payload.subscription)) {
+      !isValidSubscription(payload.subscription) ||
+      (payload.kind !== "daily" && !ALLOWED_TOOLS.has(payload.toolId)) ||
+      (payload.kind === "daily" && (!isValidTimezone(payload.timezone) || typeof payload.dailyDate !== "string"))) {
     return sendJson(res, 400, { error: "The reminder payload is invalid." });
   }
 
@@ -80,9 +85,26 @@ module.exports = async function handler(req, res) {
   try {
     await webpush.sendNotification(
       payload.subscription,
-      JSON.stringify({ toolId: payload.toolId }),
+      JSON.stringify(payload.kind === "daily"
+        ? { kind:"daily", timezone:payload.timezone, dailyDate:payload.dailyDate }
+        : { toolId: payload.toolId }),
       { TTL: 3600, urgency: "normal" }
     );
+    if (payload.kind === "daily") {
+      try {
+        const nextDueAt = getNextLocalEightAm(Date.now(), payload.timezone);
+        const nextDailyDate = getLocalDateKey(nextDueAt, payload.timezone);
+        await publishScheduledReminder({
+          subscription: payload.subscription,
+          dueAt: nextDueAt,
+          kind: "daily",
+          timezone: payload.timezone,
+          dailyDate: nextDailyDate,
+        });
+      } catch (error) {
+        console.error("Could not chain the next daily reminder:", error.message);
+      }
+    }
     return res.status(204).end();
   } catch (error) {
     if (error.statusCode === 404 || error.statusCode === 410) {

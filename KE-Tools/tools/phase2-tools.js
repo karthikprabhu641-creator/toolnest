@@ -505,7 +505,9 @@ window.KE = window.KE || {};
 
   KE.registerTool("card-matching-race", function(container){
     gameShell(container,"card-race","Card Matching Race");
-    const host=container.querySelector("#card-race-game"),values=["A","A","B","B","C","C","D","D"].sort(()=>Math.random()-.5),open=[],matched=new Set(),started=Date.now();
+    const host=container.querySelector("#card-race-game"),values=["A","A","B","B","C","C","D","D"].sort(()=>Math.random()-.5);
+    let open=[];
+    const matched=new Set(),started=Date.now();
     host.style.display="grid";host.style.gridTemplateColumns="repeat(4,48px)";
     values.forEach((value,index)=>{const button=document.createElement("button");button.type="button";button.className="btn";button.style.height="48px";button.textContent="?";button.onclick=()=>{if(open.length>=2||matched.has(index))return;button.textContent=value;open.push({index,value,button});if(open.length===2){const[a,b]=open;if(a.value===b.value){matched.add(a.index);matched.add(b.index);open=[];if(matched.size===values.length)host.insertAdjacentHTML("beforeend",`<div>Completed in ${((Date.now()-started)/1000).toFixed(1)} seconds.</div>`);}else setTimeout(()=>{a.button.textContent="?";b.button.textContent="?";open=[];},700);}};host.appendChild(button);});
   });

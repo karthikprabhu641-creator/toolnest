@@ -2,6 +2,8 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const {
   cancelScheduledMessage,
+  getLocalDateKey,
+  getNextLocalEightAm,
   isValidSubscription,
   publishScheduledReminder,
 } = require("../lib/reminders");
@@ -111,6 +113,50 @@ test("publishes only the tool ID and subscription at the requested time", async 
     if (previousEnvironment.TOOLNEST_PUBLIC_URL === undefined) delete process.env.TOOLNEST_PUBLIC_URL;
     else process.env.TOOLNEST_PUBLIC_URL = previousEnvironment.TOOLNEST_PUBLIC_URL;
   }
+});
+
+test("schedules a server-owned daily 8 AM reminder", async () => {
+  const originalFetch = global.fetch;
+  let scheduledBody;
+  global.fetch = async (url, options) => {
+    scheduledBody = JSON.parse(options.body);
+    return { ok:true, json:async()=>({ messageId:"msg_daily-123" }) };
+  };
+  const previousEnvironment = {
+    QSTASH_TOKEN: process.env.QSTASH_TOKEN,
+    TOOLNEST_PUBLIC_URL: process.env.TOOLNEST_PUBLIC_URL,
+  };
+  process.env.QSTASH_TOKEN="test-token";
+  process.env.TOOLNEST_PUBLIC_URL="https://toolnest.example";
+  const res=createResponse();
+  try {
+    await scheduleHandler({
+      method:"POST",
+      headers:{origin:"https://toolnest.example"},
+      body:{action:"schedule-daily",subscription,timezone:"Asia/Kolkata"},
+    },res);
+  } finally {
+    global.fetch=originalFetch;
+    if(previousEnvironment.QSTASH_TOKEN===undefined)delete process.env.QSTASH_TOKEN;else process.env.QSTASH_TOKEN=previousEnvironment.QSTASH_TOKEN;
+    if(previousEnvironment.TOOLNEST_PUBLIC_URL===undefined)delete process.env.TOOLNEST_PUBLIC_URL;else process.env.TOOLNEST_PUBLIC_URL=previousEnvironment.TOOLNEST_PUBLIC_URL;
+  }
+  assert.equal(res.statusCode,200);
+  assert.equal(scheduledBody.kind,"daily");
+  assert.equal(scheduledBody.subscription.endpoint,subscription.endpoint);
+  assert.equal(scheduledBody.timezone,"Asia/Kolkata");
+});
+
+test("calculates the next 8 AM in an IANA device timezone", () => {
+  const now = Date.parse("2026-12-23T03:00:00Z"); // 8:30 AM in Asia/Kolkata
+  const dueAt = getNextLocalEightAm(now, "Asia/Kolkata");
+  assert.equal(getLocalDateKey(dueAt, "Asia/Kolkata"), "2026-12-24");
+  assert.equal(new Date(dueAt).toISOString(), "2026-12-24T02:30:00.000Z");
+
+  const beforeEight = Date.parse("2026-12-23T01:00:00Z"); // 6:30 AM in Asia/Kolkata
+  assert.equal(
+    new Date(getNextLocalEightAm(beforeEight, "Asia/Kolkata")).toISOString(),
+    "2026-12-23T02:30:00.000Z"
+  );
 });
 
 test("treats an already-delivered QStash message as cancelled", async () => {
