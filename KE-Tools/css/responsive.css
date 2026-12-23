@@ -54,9 +54,20 @@
   main#main-content .form-row > *,
   main#main-content .form-group{ min-width:0; max-width:100%; width:100%; }
   main#main-content .form-group label{ line-height:1.4; overflow-wrap:anywhere; }
+  main#main-content .form-row{
+    width:100%;
+    margin-left:0;
+    margin-right:0;
+  }
+  main#main-content .form-row > .btn,
+  main#main-content .form-row > button{
+    align-self:stretch !important;
+    width:100%;
+  }
   main#main-content input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
   main#main-content select,
   main#main-content textarea{ min-width:0; max-width:100%; font-size:16px; }
+  main#main-content input[type=datetime-local]{ min-width:0; max-width:100%; width:100%; font-size:16px; }
   .stopwatch-display, .timer-display{ font-size:38px; }
   .tool-header{ flex-direction:column; gap:8px; padding-right:0; }
   .tool-header h2{ min-width:0; overflow-wrap:anywhere; }
@@ -90,6 +101,87 @@
   main#main-content .table-wrap{ max-width:100%; overflow-x:auto; }
   main#main-content pre,
   main#main-content .code-output{ max-width:100%; overflow:auto; }
+  main#main-content .result-panel,
+  main#main-content .card,
+  main#main-content .file-item{
+    min-width:0;
+    max-width:100%;
+  }
+  main#main-content .result-panel{
+    overflow-wrap:anywhere;
+    word-break:break-word;
+  }
+  main#main-content .file-item{
+    align-items:flex-start;
+    flex-wrap:wrap;
+  }
+  main#main-content .file-item > *{
+    min-width:0;
+  }
+  main#main-content .file-item > span{
+    flex:1 1 calc(100% - 48px);
+  }
+  main#main-content .file-item > .btn,
+  main#main-content .file-item > button{
+    margin-left:auto;
+  }
+  main#main-content progress{
+    display:block;
+    max-width:100%;
+  }
+  main#main-content [style*="grid-template-columns"]{
+    max-width:100%;
+  }
+  main#main-content [style*="repeat(9"]{
+    grid-template-columns:repeat(9, minmax(0, 1fr)) !important;
+    width:100%;
+  }
+  main#main-content [style*="repeat(9"] input{
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    height:32px;
+    padding:2px !important;
+    font-size:14px !important;
+  }
+  main#main-content [style*="repeat(6"]{
+    grid-template-columns:repeat(6, minmax(32px, 1fr)) !important;
+  }
+  main#main-content [style*="repeat(4"]{
+    grid-template-columns:repeat(4, minmax(38px, 1fr)) !important;
+  }
+  main#main-content [style*="repeat(3"]{
+    grid-template-columns:repeat(3, minmax(48px, 1fr)) !important;
+  }
+  main#main-content [style*="repeat(2"]{
+    grid-template-columns:repeat(2, minmax(0, 1fr)) !important;
+  }
+  main#main-content .card + .card{
+    margin-top:12px;
+  }
+  main#main-content .card{
+    overflow:hidden;
+  }
+  main#main-content .card strong,
+  main#main-content .file-item strong,
+  main#main-content .result-panel strong{
+    overflow-wrap:anywhere;
+  }
+  main#main-content .result-big .num{
+    font-size:32px;
+  }
+  main#main-content input[type=file]{
+    width:100%;
+    min-height:44px;
+  }
+  main#main-content input[type=color]{
+    width:64px;
+    max-width:100%;
+  }
+  main#main-content canvas{
+    width:auto;
+    height:auto;
+  }
   .card{ padding:16px; }
   .reminder-card{ margin-top:12px; padding:10px 12px; }
   .reminder-card h3{ font-size:14px; }
