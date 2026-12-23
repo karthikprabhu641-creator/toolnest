@@ -369,6 +369,12 @@ KE.Search = (function(){
   function renderResults(q){
     currentMatches = filter(q);
     selectedIndex = 0;
+    const labelEl = modal.querySelector(".search-results-label");
+    if(labelEl){
+      labelEl.textContent = q && q.trim()
+        ? `${currentMatches.length} matching ${currentMatches.length === 1 ? "tool" : "tools"}`
+        : "Quick index";
+    }
     if(currentMatches.length === 0){
       results.innerHTML = `<div class="search-empty">No tools found for "${KE.Utils.escapeHtml(q)}"</div>`;
       return;
@@ -376,10 +382,11 @@ KE.Search = (function(){
     results.innerHTML = currentMatches.map((t, i) => `
       <div class="search-result-item${i===0?' selected':''}" data-id="${t.id}">
         <div class="ico">${KE.Icons.svg(t.icon)}</div>
-        <div style="flex:1">
-          <div>${KE.Utils.escapeHtml(t.name)}</div>
-          <div class="meta">${t.catLabel}</div>
+        <div class="search-result-copy">
+          <div class="search-result-name">${KE.Utils.escapeHtml(t.name)}</div>
+          <div class="meta">${KE.Utils.escapeHtml(t.catLabel)}</div>
         </div>
+        <span class="search-result-arrow" aria-hidden="true">›</span>
       </div>`).join("");
     results.querySelectorAll(".search-result-item").forEach(node => {
       node.addEventListener("click", () => {
@@ -406,15 +413,29 @@ KE.Search = (function(){
     modal.className = "modal-overlay hidden";
     modal.id = "search-overlay";
     modal.innerHTML = `
-      <div class="search-modal">
-        <input type="text" placeholder="Search tools... (JSON, PDF, SGPA, QR, Password...)" aria-label="Search tools" />
+      <div class="search-modal" role="dialog" aria-modal="true" aria-label="Search tools">
+        <div class="search-modal-head">
+          <div class="search-input-wrap">
+            <span class="search-input-ico" aria-hidden="true">${KE.Icons.svg("search")}</span>
+            <input type="text" placeholder="Search tools (JSON, PDF, SGPA, QR...)" aria-label="Search tools" />
+          </div>
+          <button type="button" class="search-close-btn" aria-label="Close search">✕</button>
+        </div>
+        <div class="search-results-label">Quick index</div>
         <div class="search-results"></div>
+        <div class="search-modal-foot">
+          <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+          <span><kbd>Enter</kbd> Open</span>
+          <span><kbd>Esc</kbd> Close</span>
+        </div>
       </div>`;
     document.body.appendChild(modal);
     input = modal.querySelector("input");
     results = modal.querySelector(".search-results");
+    const closeBtn = modal.querySelector(".search-close-btn");
 
     modal.addEventListener("click", (e) => { if(e.target === modal) close(); });
+    if(closeBtn) closeBtn.addEventListener("click", close);
     input.addEventListener("input", KE.Utils.debounce(() => renderResults(input.value), 80));
     input.addEventListener("keydown", (e) => {
       if(e.key === "Escape"){ close(); }
