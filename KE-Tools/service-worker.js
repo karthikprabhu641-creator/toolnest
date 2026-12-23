@@ -5,7 +5,7 @@
    (PDF.js, pdf-lib, pdfmake, Tesseract, QR/Barcode) still require
    an internet connection the first time they load.
    ============================================ */
-const CACHE_NAME = "ke-tools-v86";
+const CACHE_NAME = "ke-tools-v87";
 const UPDATE_PROMPT_CACHE_VERSION = 59;
 const CORE_ASSETS = [
   "./",
@@ -173,6 +173,33 @@ self.addEventListener("periodicsync", (event) => {
   event.waitUntil(Promise.resolve());
 });
 
+async function notifyUpdateAvailableOnce() {
+  try {
+    if (!self.registration || typeof self.registration.showNotification !== "function") return;
+    if (typeof Notification !== "undefined" && Notification.permission !== "granted") return;
+    const names = await caches.keys();
+    const isUpdate = names.some(name => {
+      const match = /^ke-tools-v(\d+)$/.exec(name);
+      return match && name !== CACHE_NAME && Number(match[1]) >= UPDATE_PROMPT_CACHE_VERSION;
+    });
+    if (!isUpdate) return;
+    const cache = await caches.open("ke-tools-update-notify-v1");
+    const dedupeReq = `./update-notified-${encodeURIComponent(CACHE_NAME)}.sent`;
+    if (await cache.match(dedupeReq)) return;
+    await cache.put(dedupeReq, new Response("sent"));
+    await self.registration.showNotification("ToolNest update available", {
+      body: "A new version of ToolNest is ready. Tap to open App updates and reload.",
+      icon: "./assets/toolnest-logo-192.png",
+      badge: "./assets/toolnest-logo-192.png",
+      tag: `toolnest-update-${CACHE_NAME}`,
+      renotify: false,
+      data: { route: "about" },
+    });
+  } catch {
+    // Ignore when notification permission is not granted or unsupported.
+  }
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     Promise.all([
@@ -187,6 +214,7 @@ self.addEventListener("install", (event) => {
         });
         if(hasLegacyCache) return self.skipWaiting();
       }),
+      notifyUpdateAvailableOnce(),
     ])
   );
 });

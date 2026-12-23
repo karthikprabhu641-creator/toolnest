@@ -34,7 +34,6 @@
     const laterButton = document.getElementById("pwa-update-later");
     if(!prompt || !updateButton || !laterButton) return;
     let dismissedUpdateWorker = null;
-    let notifiedUpdateWorker = null;
     let updateTimeout = null;
 
     function updatePromptVisibility(){
@@ -116,29 +115,10 @@
 
     navigator.serviceWorker.register("service-worker.js", { updateViaCache:"none" })
       .then(registration => {
-        function notifyUpdateAvailable(worker){
-          if(!worker || worker === notifiedUpdateWorker) return;
-          notifiedUpdateWorker = worker;
-          if(window.KE && KE.Utils && typeof KE.Utils.toast === "function"){
-            KE.Utils.toast("Update available — open More → App updates to update.", "info", 5500);
-          }
-          if("Notification" in window && Notification.permission === "granted" && typeof registration.showNotification === "function"){
-            registration.showNotification("ToolNest update available", {
-              body: "A new version is ready. Tap to open App updates and reload.",
-              icon: "./assets/toolnest-logo-192.png",
-              badge: "./assets/toolnest-logo-192.png",
-              tag: "toolnest-update-available",
-              renotify: false,
-              data: { route: "about" },
-            }).catch(() => {});
-          }
-        }
-
         function showUpdateIfReady(worker){
           if(!worker || !navigator.serviceWorker.controller) return;
           waitingServiceWorker = worker;
           updatePromptVisibility();
-          notifyUpdateAvailable(worker);
         }
 
         registration.addEventListener("updatefound", () => {
