@@ -240,12 +240,16 @@
     progress.className = "paper-scroll-progress";
     document.body.appendChild(progress);
 
+    const isMobileLike =
+      (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+      window.innerWidth <= 768;
+
     let revealObserver;
     const revealSelector =
       "#main-content .page-head, #main-content .dash-search, #main-content .section-title, " +
       "#main-content .tool-card, #main-content .card, #main-content .empty-state, " +
       "#main-content .result-panel";
-    if("IntersectionObserver" in window){
+    if(!isMobileLike && "IntersectionObserver" in window){
       revealObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           if(entry.isIntersecting){
@@ -288,14 +292,16 @@
       });
     }
 
-    setupReveal();
+    if(!isMobileLike){
+      setupReveal();
+      new MutationObserver(observeAddedReveals).observe(
+        document.getElementById("main-content"),
+        { childList:true, subtree:true }
+      );
+    }
     updateProgress();
     window.addEventListener("scroll", updateProgress, { passive:true });
     window.addEventListener("resize", updateProgress);
-    new MutationObserver(observeAddedReveals).observe(
-      document.getElementById("main-content"),
-      { childList:true, subtree:true }
-    );
   }
 
   function initClickMotion(){
