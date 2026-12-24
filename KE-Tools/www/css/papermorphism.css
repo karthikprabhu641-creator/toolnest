@@ -701,3 +701,10 @@ body.paper-clicking .paper-scroll-progress{
   .install-actions{ flex-direction:column; }
   .install-actions .btn{ width:100%; }
 }
+
+/* Dashboard tool tiles use a clear, consistent black outline. */
+.tool-card,
+.tool-card:hover,
+.tool-card:active{
+  border:1px solid #000 !important;
+}

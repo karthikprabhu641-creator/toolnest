@@ -1169,6 +1169,13 @@ button,.btn,.nav-item,.nav-group-toggle,.bn-item,.tool-card,.fav-star,
   .paper-ripple{ display:none; }
 }
 
+/* Dashboard tool tiles use a clear, consistent black outline. */
+.tool-card,
+.tool-card:hover,
+.tool-card:active{
+  border:1px solid #000 !important;
+}
+
 /* ---------- Install Prompt Card ---------- */
 .install-prompt-open{ overflow:hidden; }
 .install-overlay{
