@@ -405,6 +405,7 @@ KE.Router = (function(){
     const pdfIds = new Set([
       "merge","split","extract","delete-pages","reorder","rotate-pdf","images-to-pdf","pdf-editor",
       "write-document","pdf-compress","scan-to-pdf","pdf-ocr","pdf-password-protect","pdf-metadata",
+      "pdf-insights",
       "pdf-editor","pdf-form-field-finder","pdf-form-filler","pdf-text-redactor","pdf-compare",
       "pdf-page-size-normalizer","pdf-scan-deskewer","pdf-batch-page-exporter","pdf-table-extractor",
       "pdf-link-extractor","pdf-attachment-extractor"

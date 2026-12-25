@@ -70,12 +70,46 @@ input[type=checkbox], input[type=radio]{ accent-color:var(--blue); width:16px; h
 .pdf-document-editor:focus{ border-color:var(--blue); }
 .pdf-document-editor h1,.pdf-document-editor h2{ line-height:1.2; }
 .pdf-document-editor h1,.pdf-document-editor h2{ font-family:var(--font-body); font-weight:600; }
+.pdf-studio-intro,.pdf-studio-workflow,.pdf-ai-privacy{
+  padding:16px;
+  border:1px solid var(--border);
+  border-radius:var(--radius-md);
+  background:var(--bg-2);
+}
+.pdf-studio-intro{ margin-bottom:16px; }
+.pdf-studio-workflows{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:14px; }
+.pdf-studio-workflow h3{ margin:0 0 6px; font-size:16px; }
+.pdf-studio-workflow > .helper-text{ min-height:40px; }
+.pdf-studio-tool-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; }
+.pdf-studio-tool{
+  display:flex;
+  min-width:0;
+  min-height:72px;
+  flex-direction:column;
+  gap:5px;
+  padding:10px;
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  background:var(--bg-1);
+  color:var(--text-1);
+  text-align:left;
+  cursor:pointer;
+}
+.pdf-studio-tool:hover{ border-color:var(--blue); }
+.pdf-studio-tool span{ color:var(--text-3); font-size:11px; line-height:1.35; }
+.pdf-ai-privacy{ margin-bottom:16px; border-left:4px solid var(--cyan); }
+.pdf-ai-privacy strong{ display:block; margin-bottom:4px; }
+.pdf-ai-privacy p{ margin:0; color:var(--text-2); font-size:12px; line-height:1.5; }
+.pdf-ai-consent{ display:flex; align-items:flex-start; gap:9px; margin:14px 0; color:var(--text-2); font-size:12px; line-height:1.5; }
+.pdf-ai-consent input{ flex:0 0 auto; margin:2px 0 0; }
+.pdf-ai-question,.pdf-ai-language{ min-width:220px; }
 
 @media(max-width:640px){
   .pdf-editor-layout{ grid-template-columns:1fr; }
   .pdf-editor-pages{ flex-direction:row; max-height:none; overflow-x:auto; }
   .pdf-editor-page{ min-width:100px; }
   .pdf-document-editor{ min-height:320px; padding:18px; }
+  .pdf-studio-workflows{ grid-template-columns:1fr; }
 }
 
 .code-output{

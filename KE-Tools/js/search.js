@@ -37,6 +37,8 @@ KE.Registry = [
   { id:"base64-image", name:"Image → Base64", cat:"image", catLabel:"Image", icon:"image", kw:"image base64 data url" },
 
   // ---------- PDF ----------
+  { id:"pdf-studio", name:"PDF Studio", cat:"pdf", catLabel:"PDF", icon:"edit", kw:"pdf workspace organize workflows tools hub" },
+  { id:"pdf-insights", name:"PDF Text Insights", cat:"pdf", catLabel:"PDF", icon:"note", kw:"pdf local extractive summary key points action items search passages page references" },
   { id:"merge", name:"Merge PDF", cat:"pdf", catLabel:"PDF", icon:"paperclip", kw:"pdf merge combine join" },
   { id:"split", name:"Split PDF", cat:"pdf", catLabel:"PDF", icon:"scissors", kw:"pdf split pages range" },
   { id:"extract", name:"Extract Pages", cat:"pdf", catLabel:"PDF", icon:"upload", kw:"pdf extract pages" },
@@ -206,7 +208,7 @@ KE.Registry = [
   { id:"scholarship-eligibility", name:"Scholarship Eligibility Calculator", cat:"student", catLabel:"Student", icon:"target", kw:"scholarship eligibility gpa income service profile" },
 
   // ---------- Phase 1: Developer ----------
-  { id:"api-request-builder", name:"API Request Builder", cat:"developer", catLabel:"Developer", icon:"globe", kw:"api request fetch http rest json" },
+  { id:"api-request-builder", name:"API Request Composer", cat:"developer", catLabel:"Developer", icon:"code", kw:"api request example fetch http rest json local" },
   { id:"api-response-formatter", name:"API Response Formatter", cat:"developer", catLabel:"Developer", icon:"code", kw:"api response json formatter prettify" },
   { id:"cron-expression-builder", name:"Cron Expression Builder", cat:"developer", catLabel:"Developer", icon:"clock", kw:"cron schedule expression builder" },
   { id:"cron-expression-explainer", name:"Cron Expression Explainer", cat:"developer", catLabel:"Developer", icon:"clock", kw:"cron schedule expression explain fields" },
@@ -231,7 +233,6 @@ KE.Registry = [
 
   // ---------- Phase 1: Text & Language ----------
   { id:"language-detector", name:"Language Detector", cat:"text", catLabel:"Text & Language", icon:"globe", kw:"language detector script text heuristic" },
-  { id:"online-translator", name:"Online Text Translator", cat:"text", catLabel:"Text & Language", icon:"globe", kw:"translator online libretranslate language text" },
   { id:"text-summarizer", name:"Text Summarizer", cat:"text", catLabel:"Text & Language", icon:"note", kw:"text summarizer extractive summary passage" },
   { id:"sentiment-analyzer", name:"Sentiment Analyzer", cat:"text", catLabel:"Text & Language", icon:"activity", kw:"sentiment positive negative neutral text" },
   { id:"grammar-style-checker", name:"Grammar & Style Checker", cat:"text", catLabel:"Text & Language", icon:"note", kw:"grammar style checker repeated spaces weak wording" },
@@ -254,14 +255,14 @@ KE.Registry = [
   { id:"debt-payoff", name:"Debt Payoff Calculator", cat:"calculators", catLabel:"Calculators", icon:"bank", kw:"debt payoff interest monthly payment" },
 
   // ---------- Phase 2: Utilities ----------
-  { id:"weather-dashboard", name:"Weather Dashboard", cat:"utilities", catLabel:"Utilities", icon:"globe", kw:"weather temperature wind humidity rain coordinates" },
-  { id:"air-quality-checker", name:"Air Quality Checker", cat:"utilities", catLabel:"Utilities", icon:"activity", kw:"air quality aqi pm25 pm10 ozone no2" },
+  { id:"weather-dashboard", name:"Weather Comfort Calculator", cat:"utilities", catLabel:"Utilities", icon:"globe", kw:"weather feels like heat index wind chill temperature humidity offline" },
+  { id:"air-quality-checker", name:"AQI Health Guide", cat:"utilities", catLabel:"Utilities", icon:"activity", kw:"air quality aqi health categories local offline" },
   { id:"qr-code-scanner", name:"QR Code Scanner", cat:"utilities", catLabel:"Utilities", icon:"▦", kw:"qr code scan image barcode detector" },
   { id:"barcode-scanner", name:"Barcode Scanner", cat:"utilities", catLabel:"Utilities", icon:"|||", kw:"barcode scan image code128 ean upc" },
   { id:"device-specifications", name:"Device Specification Viewer", cat:"utilities", catLabel:"Utilities", icon:"monitor", kw:"device specifications cpu memory screen browser" },
-  { id:"download-speed-test", name:"Download Speed Test", cat:"utilities", catLabel:"Utilities", icon:"globe", kw:"download speed test mbps network" },
+  { id:"download-speed-test", name:"Network Connection Estimate", cat:"utilities", catLabel:"Utilities", icon:"globe", kw:"network connection type downlink estimate browser no download" },
   { id:"browser-storage-analyzer", name:"Browser Storage Analyzer", cat:"utilities", catLabel:"Utilities", icon:"database", kw:"browser localstorage storage quota usage" },
-  { id:"internet-ip-information", name:"Internet IP Information", cat:"utilities", catLabel:"Utilities", icon:"globe", kw:"ip address geolocation isp timezone" },
+  { id:"internet-ip-information", name:"Local Network Information", cat:"utilities", catLabel:"Utilities", icon:"globe", kw:"local network online status connection browser privacy no ip lookup" },
   { id:"unit-price", name:"Unit Price Calculator", cat:"utilities", catLabel:"Utilities", icon:"calculator", kw:"unit price quantity package cost" },
   { id:"url-security-checker", name:"URL Security Checker", cat:"utilities", catLabel:"Utilities", icon:"lock", kw:"url security https credentials hostname heuristic" },
 
@@ -311,7 +312,7 @@ KE.Registry = [
   { id:"audio-looper", name:"Audio Looper", cat:"audio", catLabel:"Audio", icon:"shuffle", kw:"audio loop repeats wav" },
   { id:"audio-room-reverb", name:"Audio Room Reverb", cat:"audio", catLabel:"Audio", icon:"volume", kw:"audio reverb room decay mix" },
   { id:"audio-pitch-monitor", name:"Vocal Pitch Monitor", cat:"audio", catLabel:"Audio", icon:"activity", kw:"vocal pitch microphone frequency note" },
-  { id:"audio-transcription-translator", name:"Audio Transcription Translator", cat:"audio", catLabel:"Audio", icon:"globe", kw:"speech transcription translate microphone" },
+  { id:"audio-transcription-translator", name:"Speech Transcription", cat:"audio", catLabel:"Audio", icon:"volume", kw:"speech transcription microphone browser recognition" },
 
   // ---------- Phase 4: PDF ----------
   { id:"pdf-table-extractor", name:"PDF Table Extractor", cat:"pdf", catLabel:"PDF", icon:"paperclip", kw:"pdf table text rows csv extractor" },

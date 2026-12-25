@@ -265,24 +265,27 @@ window.KE = window.KE || {};
       {id:"api-method",label:"Method",type:"select",options:[["GET","GET"],["POST","POST"],["PUT","PUT"],["PATCH","PATCH"],["DELETE","DELETE"]]},
       {id:"api-url",label:"URL",attrs:"placeholder=\"https://api.example.com/data\""},
       {id:"api-body",label:"JSON body",type:"textarea",placeholder:'{"key":"value"}'}
-    ])}</div><button type="button" class="btn btn-accent" id="api-run">Send request</button><pre class="code-output" id="api-output" style="margin-top:14px"></pre><div class="helper-text">Browser CORS and API authentication rules apply.</div>`;
-    container.querySelector("#api-run").onclick = async () => {
+    ])}</div><button type="button" class="btn btn-accent" id="api-run">Build request example</button><pre class="code-output" id="api-output" style="margin-top:14px"></pre><div class="helper-text">This creates a local code example only; ToolNest does not send requests or use third-party API quotas.</div>`;
+    container.querySelector("#api-run").onclick = () => {
       const method = container.querySelector("#api-method").value;
       const url = container.querySelector("#api-url").value.trim();
       const body = container.querySelector("#api-body").value.trim();
       if(!/^https?:\/\//i.test(url)) return U.toast("Enter a valid HTTP or HTTPS URL.", "error");
       const output = container.querySelector("#api-output");
-      output.textContent = "Sending...";
-      try {
-        const options = {method, headers:{}};
-        if(method !== "GET" && method !== "DELETE" && body){
-          options.headers["Content-Type"] = "application/json";
-          options.body = body;
+      let parsedBody;
+      if(body && method !== "GET" && method !== "DELETE"){
+        try {
+          parsedBody = JSON.parse(body);
+        } catch {
+          return U.toast("Enter valid JSON for the request body.", "error");
         }
-        const response = await fetch(url, options);
-        const text = await response.text();
-        output.textContent = `Status: ${response.status} ${response.statusText}\n\n${text.slice(0,20000)}`;
-      } catch(error){ output.textContent = error.message || "Request failed."; }
+      }
+      const options = {method, headers:{}};
+      if(parsedBody !== undefined){
+        options.headers["Content-Type"] = "application/json";
+        options.body = parsedBody;
+      }
+      output.textContent = `const response = await fetch(${JSON.stringify(url)}, ${JSON.stringify(options, null, 2)});\nconst result = await response.text();\nconsole.log(response.status, result);`;
     };
   });
 
@@ -617,28 +620,6 @@ window.KE = window.KE || {};
     if(/[а-яё]/i.test(value)) return "Likely Russian";
     if(/[ñ¿¡]/i.test(value)) return "Possibly Spanish";
     return "Likely English or another Latin-script language";
-  });
-
-  KE.registerTool("online-translator", function(container){
-    container.innerHTML = `<div class="form-row">${formRow([
-      {id:"translate-source",label:"Source text",type:"textarea",placeholder:"Enter text"},
-      {id:"translate-from",label:"From",value:"auto"},
-      {id:"translate-to",label:"To",value:"es"}
-    ])}</div><button type="button" class="btn btn-accent" id="translate-run">Translate</button><textarea id="translate-output" readonly style="margin-top:14px"></textarea><div class="helper-text">Uses the LibreTranslate public API. Availability and CORS may vary.</div>`;
-    container.querySelector("#translate-run").onclick = async () => {
-      const text = container.querySelector("#translate-source").value.trim();
-      const source = container.querySelector("#translate-from").value.trim();
-      const target = container.querySelector("#translate-to").value.trim();
-      if(!text || !target) return U.toast("Enter text and a target language.", "error");
-      const output = container.querySelector("#translate-output");
-      output.value = "Translating...";
-      try {
-        const response = await fetch("https://libretranslate.com/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q:text,source:source==="auto"?"auto":source,target,format:"text"})});
-        const result = await response.json();
-        if(!response.ok) throw new Error(result.error || "Translation request failed.");
-        output.value = result.translatedText || "";
-      } catch(error){ output.value = error.message || "Translation failed."; }
-    };
   });
 
   registerSimpleText("text-summarizer","Text Summarizer","Text to summarize","Paste a passage...", "Summarize", value => {

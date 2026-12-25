@@ -65,9 +65,9 @@
   --radius-sm:8px;
   --radius-md:12px;
   --radius-lg:16px;
-  --font-heading:"Fraunces",Georgia,"Times New Roman",serif;
-  --font-body:"Plus Jakarta Sans","Sora",system-ui,-apple-system,sans-serif;
-  --font-mono:"JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --font-heading:"Outfit",Georgia,"Times New Roman",serif;
+  --font-body:"Sora",system-ui,-apple-system,sans-serif;
+  --font-mono:"SFMono-Regular",Consolas,monospace;
 }
 
 html{

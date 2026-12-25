@@ -6,8 +6,10 @@ fully functional — nothing is a mockup or placeholder.
 
 ## Running it
 
-ToolNest's tools run in the browser and need no build step. Scheduled mobile
-reminders use Vercel Functions, Upstash QStash, and Web Push.
+ToolNest's tools run in the browser and need no build step. There are no
+configured paid-provider APIs, API keys, or server-side reminder services.
+On-device notifications require the app to remain open; browser and hosting
+providers may have their own terms and limits.
 
 1. Unzip the project.
 2. Open `index.html` directly in a browser, **or** serve the folder with any
@@ -28,8 +30,8 @@ reminders use Vercel Functions, Upstash QStash, and Web Push.
    When a new app version is ready, choose **Update now** to reload or **Later**
    to keep working; an older installed version may reload once while switching
    to this update flow.
-   The mobile reminder backend is available only after its environment
-   variables are configured in Vercel.
+   Local reminders can be enabled in About ToolNest. Delivery depends on
+   browser support and the app remaining open.
 
 ## Content protection
 
@@ -40,59 +42,50 @@ browser-side measures cannot prevent saving assets through developer tools,
 network requests, screenshots or other means; real access control requires
 server-side restrictions.
 
-## Deploying to Vercel
+## Static hosting
 
-ToolNest is a static site with no build step. Set the Vercel project Root
-Directory to `KE-Tools` when importing this repository. Run the deployment
-command from the repository root (not from inside `KE-Tools`) so the configured
-Root Directory is not applied twice:
+ToolNest is a static site with no build step and can be served from any static
+host or local web server. Check your chosen host's plan, bandwidth limits, and
+terms; ToolNest cannot guarantee that third-party hosting is free.
+
+For Vercel, set the project Root Directory to `KE-Tools` when importing this
+repository. Run the deployment command from the repository root:
 
 ```powershell
 npx vercel deploy . --prod --project toolnest --yes
 ```
 
-On the first run, sign in to Vercel and link the project when prompted.
+On the first run, sign in to Vercel and link the project when prompted. No
+serverless functions or paid API credentials are required by the app.
 
-## Scheduled mobile reminders
+## Local PDF Insights
 
-Quick Notes, Checklist, and Study Session Planner can send a generic push
-notification 30 minutes after the last edit. Users must enable notifications
-on their mobile device. On iPhone and iPad, ToolNest must be installed to the
-Home Screen. Reminder messages do not contain note text, checklist items, or
-study subjects; the scheduled queue contains only the push subscription and
-tool ID.
+PDF Studio groups the existing PDF workflows. PDF Text Insights extracts
+selectable text in the browser and offers a lightweight extractive summary,
+frequent terms, likely action-item cues, and matching passages with page
+references. These are local text heuristics, not generative AI; verify
+important details against the source. Scanned PDFs can be processed with the
+existing OCR tool first.
 
-To enable delivery while ToolNest is closed:
+## Local reminders and external requests
 
-1. Create an Upstash QStash account and copy its token and current/next signing
-   keys.
-2. Generate a VAPID key pair with `npx web-push generate-vapid-keys --json`.
-3. Add these environment variables to the Vercel project for Production:
+Notifications and reminders are scheduled on-device only. They are not sent
+through a server or push provider and may not fire if the browser suspends or
+closes ToolNest.
 
-   | Variable | Value |
-   |---|---|
-   | `QSTASH_TOKEN` | Upstash QStash token |
-   | `QSTASH_CURRENT_SIGNING_KEY` | Current QStash signing key |
-   | `QSTASH_NEXT_SIGNING_KEY` | Next QStash signing key |
-   | `VAPID_PUBLIC_KEY` | Public key from the generated VAPID pair |
-   | `VAPID_PRIVATE_KEY` | Private key from the generated VAPID pair |
-   | `VAPID_SUBJECT` | Contact URI, such as `mailto:you@example.com` |
-   | `TOOLNEST_PUBLIC_URL` | Production origin, e.g. `https://toolnest-topaz.vercel.app` |
+The API Request Composer only generates a code example; it does not contact the
+URL. Running that generated code yourself may contact the endpoint and is
+subject to that provider's terms or charges. Live weather, air-quality,
+public-IP lookup, download testing, online translation, and cloud PDF AI calls
+are not provided. Related utility tools now use local calculations or browser
+connection estimates instead. Speech transcription uses the browser's own
+recognition feature; some browsers may process audio through their service, so
+review that browser's privacy terms.
 
-4. Redeploy. In ToolNest on a supported mobile browser, open **About ToolNest**.
-   In the **Mobile reminders** section below the
-   ToolNest description, tap **Enable mobile reminders**. The browser will ask
-   for notification permission. The section lists Quick Notes, Checklist, and
-   Study Session Planner as the tools that can send reminders.
-
-   The daily Good Morning notification is scheduled by the server for 8:00 AM
-   in the device's IANA timezone. The server chains the next 8 AM delivery
-   after each successful delivery, so arbitrary periodic-sync wake times do not
-   trigger it.
-
-Keep all QStash and VAPID private keys in Vercel environment variables; never
-put them in client-side files or commit them. Running the site from a basic
-static file server does not run the reminder API.
+Removing integrations from this source does not cancel third-party accounts or
+subscriptions. If an older deployment was configured with AI or QStash
+credentials, remove those environment variables and cancel any services in
+their provider dashboards.
 
 ## Third-party libraries (loaded via CDN)
 
@@ -104,7 +97,7 @@ the internet to download and vendor them locally). This means:
 | Library | Used by | CDN |
 |---|---|---|
 | **pdf-lib** | Merge, Split, Extract, Delete, Reorder, Rotate, Images→PDF | cdnjs.cloudflare.com/ajax/libs/pdf-lib |
-| **PDF.js** | Page thumbnails (Delete/Reorder/Rotate), PDF→Images | cdnjs.cloudflare.com/ajax/libs/pdf.js |
+| **PDF.js** | Page thumbnails, PDF→Images, local text extraction | cdnjs.cloudflare.com/ajax/libs/pdf.js |
 | **pdfmake** | Write Document, PDF password protection | cdnjs.cloudflare.com/ajax/libs/pdfmake |
 | **Tesseract.js** | Browser-based OCR | cdn.jsdelivr.net/npm/tesseract.js |
 | **qrcodejs** | QR Generator | cdnjs.cloudflare.com/ajax/libs/qrcodejs |
@@ -113,12 +106,13 @@ the internet to download and vendor them locally). This means:
 The Outfit and Sora interface fonts are bundled in `assets/fonts/` and load
 locally; their SIL Open Font Licenses are included beside the font files.
 
-All processing still happens **entirely in your browser** — your files are
-never uploaded anywhere — but the first page load needs internet access to
-fetch these scripts and (for OCR) the selected language data. If you want a
-fully offline build, download the libraries above and replace the CDN
-`<script src="https://...">` tags in
-`index.html` with local paths into the `libraries/` folder.
+Existing PDF operations and text extraction happen **in your browser**; their
+files and extracted text are not uploaded. The first use needs internet access
+to fetch these open-source scripts and (for OCR) the selected language data.
+Those are library/data downloads, not paid API calls; they still use your
+internet connection. If you want a fully offline build, download the libraries
+above and replace the CDN `<script src="https://...">` tags in `index.html`
+with local paths into the `libraries/` folder.
 
 The PDF Editor adds text, highlights, drawn marks, signatures and images,
 and can reorder or remove pages before export. Write Document supports common

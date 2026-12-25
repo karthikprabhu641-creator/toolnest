@@ -371,14 +371,15 @@ window.KE = window.KE || {};
 
   KE.registerTool("audio-transcription-translator", function(container){
     container.innerHTML=`<div class="form-row">${fields("speech",[
-      {id:"source",label:"Recognition language",value:"en-US"},
-      {id:"target",label:"Translation target",value:"es"}
-    ])}</div><div class="btn-row"><button type="button" class="btn btn-accent" id="speech-start">Start listening</button><button type="button" class="btn btn-secondary" id="speech-stop">Stop</button></div><textarea id="speech-transcript" readonly style="margin-top:14px"></textarea><textarea id="speech-translated" readonly style="margin-top:14px"></textarea>`;
+      {id:"source",label:"Recognition language",value:"en-US"}
+    ])}</div><div class="btn-row"><button type="button" class="btn btn-accent" id="speech-start">Start transcription</button><button type="button" class="btn btn-secondary" id="speech-stop">Stop</button></div><textarea id="speech-transcript" readonly style="margin-top:14px"></textarea><div class="helper-text">Uses the speech-recognition implementation provided by your browser. Some browsers may process audio through their own service; ToolNest does not send audio to a ToolNest server.</div>`;
     let recognition=null;
+    let finalTranscript="";
     container.querySelector("#speech-start").onclick=()=>{
       const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SpeechRecognition)return U.toast("Speech recognition is unavailable in this browser.","error");
+      finalTranscript="";container.querySelector("#speech-transcript").value="";
       recognition=new SpeechRecognition();recognition.continuous=true;recognition.interimResults=true;recognition.lang=container.querySelector("#speech-source").value||"en-US";
-      recognition.onresult=async event=>{let transcript="";for(let i=event.resultIndex;i<event.results.length;i++)transcript+=event.results[i][0].transcript;container.querySelector("#speech-transcript").value=transcript;if(event.results[event.results.length-1].isFinal&&transcript.trim()){try{const target=container.querySelector("#speech-target").value||"es",response=await fetch("https://libretranslate.com/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q:transcript,source:"auto",target,format:"text"})}),data=await response.json();container.querySelector("#speech-translated").value=data.translatedText||"";}catch(error){container.querySelector("#speech-translated").value=error.message||"Translation failed.";}}};
+      recognition.onresult=event=>{let interim="";for(let i=event.resultIndex;i<event.results.length;i++){const result=event.results[i];if(result.isFinal)finalTranscript+=result[0].transcript;else interim+=result[0].transcript;}container.querySelector("#speech-transcript").value=finalTranscript+interim;};
       recognition.onerror=event=>U.toast(`Speech recognition error: ${event.error}`,"error");recognition.start();
     };
     container.querySelector("#speech-stop").onclick=()=>recognition&&recognition.stop();

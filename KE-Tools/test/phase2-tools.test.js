@@ -15,6 +15,41 @@ const PHASE2_IDS = [
   "pattern-memory","word-scramble","battleship","card-matching-race",
 ];
 
+function renderPhase2Tool(id){
+  const implementations = new Map();
+  const KE = {
+    Utils: {
+      escapeHtml: value => String(value),
+      formatBytes: value => String(value),
+      toast: () => {},
+    },
+    Storage: {
+      get: () => null,
+      set: () => true,
+      remove: () => {},
+    },
+    registerTool(toolId, render){ implementations.set(toolId, render); },
+  };
+  const window = {KE};
+  const source = fs.readFileSync(path.join(__dirname, "../tools/phase2-tools.js"), "utf8");
+  vm.runInNewContext(source, {window, KE, navigator:{onLine:true}, fetch:() => { throw new Error("Unexpected network request"); }});
+  const nodes = new Map();
+  const container = {
+    set innerHTML(value){ this.markup = value; },
+    querySelector(selector){
+      if(!nodes.has(selector)) nodes.set(selector, {value:"", textContent:"", onclick:null});
+      return nodes.get(selector);
+    },
+  };
+  implementations.get(id)(container);
+  return {
+    get(selector){
+      if(!nodes.has(selector)) nodes.set(selector, {value:"", textContent:"", onclick:null});
+      return nodes.get(selector);
+    },
+  };
+}
+
 test("Phase 2 registers exactly the planned tools", () => {
   const registrations = new Set();
   const KE = {
@@ -42,4 +77,31 @@ test("Phase 2 registry entries match the implementation list", () => {
   for(const id of PHASE2_IDS){
     assert.match(registry, new RegExp(`id:"${id}"`), `${id} should exist in the registry`);
   }
+});
+
+test("external-data utilities use local calculations and browser estimates", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../tools/phase2-tools.js"), "utf8");
+  assert.doesNotMatch(source, /fetch\s*\(/);
+  assert.match(source, /heatIndex/);
+  assert.match(source, /US AQI/);
+  assert.match(source, /browser estimates, not a measured speed test/);
+  assert.doesNotMatch(source, /open-meteo|ipapi\.co|picsum\.photos/i);
+});
+
+test("weather comfort and AQI tools calculate from user-entered values", () => {
+  const weather = renderPhase2Tool("weather-dashboard");
+  weather.get("#weather-temperature").value = "32";
+  weather.get("#weather-humidity").value = "60";
+  weather.get("#weather-wind").value = "10";
+  weather.get("#weather-run").onclick();
+  assert.match(weather.get("#weather-output").textContent, /Estimated heat index/);
+  assert.match(weather.get("#weather-output").textContent, /Feels-like estimate:/);
+
+  const aqi = renderPhase2Tool("air-quality-checker");
+  aqi.get("#air-aqi").value = "155";
+  aqi.get("#air-run").onclick();
+  assert.match(aqi.get("#air-output").textContent, /Category: Unhealthy/);
+  aqi.get("#air-aqi").value = "";
+  aqi.get("#air-run").onclick();
+  assert.match(aqi.get("#air-output").textContent, /whole-number AQI/);
 });

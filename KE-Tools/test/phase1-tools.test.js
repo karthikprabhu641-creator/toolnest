@@ -12,7 +12,7 @@ const PHASE1_IDS = [
   "graphql-formatter","json-yaml-diff","env-variable-converter","regex-explanation",
   "meeting-time-planner","world-clock-dashboard","dst-calendar","sunrise-sunset","moon-phase",
   "shift-schedule","time-card","timezone-meeting-overlap","countdown-dashboard","recurring-date-scheduler",
-  "language-detector","online-translator","text-summarizer","sentiment-analyzer","grammar-style-checker",
+  "language-detector","text-summarizer","sentiment-analyzer","grammar-style-checker",
   "word-cloud","keyword-extractor","readability-analyzer","text-transliteration","pronunciation-guide",
 ];
 
@@ -30,10 +30,18 @@ test("Phase 1 registers exactly the planned tools", () => {
     KE,
   });
 
-  assert.equal(registrations.size, 40);
+  assert.equal(registrations.size, 39);
   for(const id of PHASE1_IDS){
     assert.equal(registrations.has(id), true, `${id} should be registered`);
   }
+});
+
+test("the API request composer generates code instead of making network requests", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../tools/phase1-tools.js"), "utf8");
+  assert.match(source, /Build request example/);
+  assert.match(source, /ToolNest does not send requests/);
+  assert.doesNotMatch(source, /fetch\s*\(\s*url\s*,\s*options\s*\)/);
+  assert.doesNotMatch(source, /libretranslate\.com/);
 });
 
 test("Phase 1 registry entries match the implementation list", () => {

@@ -5,7 +5,7 @@
    (PDF.js, pdf-lib, pdfmake, Tesseract, QR/Barcode) still require
    an internet connection the first time they load.
    ============================================ */
-const CACHE_NAME = "ke-tools-v89";
+const CACHE_NAME = "ke-tools-v91";
 const UPDATE_PROMPT_CACHE_VERSION = 59;
 const CORE_ASSETS = [
   "./",
@@ -104,52 +104,6 @@ const CORE_ASSETS = [
   "./assets/textures/paper-orange.webp"
 ];
 
-self.addEventListener("push", (event) => {
-  let payload = {};
-  try {
-    payload = event.data ? event.data.json() : {};
-  } catch {
-    payload = {};
-  }
-
-  if (payload.kind === "daily") {
-    const dailyDate = typeof payload.dailyDate === "string" ? payload.dailyDate : "";
-    event.waitUntil((async () => {
-      if (!dailyDate) return;
-      const dedupeUrl = new URL(`./daily-reminder-${encodeURIComponent(dailyDate)}.sent`, self.registration.scope).href;
-      const cache = await caches.open("ke-tools-daily-dedupe-v1");
-      if (await cache.match(dedupeUrl)) return;
-      await cache.put(dedupeUrl, new Response("sent"));
-      await self.registration.showNotification("Good morning from ToolNest", {
-        body: "Your 180+ everyday tools, calculators, PDF utilities & games are ready whenever you need them.",
-        icon: "./assets/toolnest-logo-192.png",
-        badge: "./assets/toolnest-logo-192.png",
-        tag: `toolnest-daily-${dailyDate}`,
-        renotify: true,
-        data: { route: "dashboard" },
-      });
-    })());
-    return;
-  }
-
-  const messages = {
-    "quick-notes": { body: "You have notes to revisit.", route: "quick-notes" },
-    checklist: { body: "You have checklist items to review.", route: "checklist" },
-    "study-planner": { body: "Your study plan is ready to revisit.", route: "study-planner" },
-  };
-  const reminder = messages[payload.toolId];
-  if (!reminder) return;
-
-  event.waitUntil(self.registration.showNotification("ToolNest reminder", {
-    body: reminder.body,
-    icon: "./assets/toolnest-logo-192.png",
-    badge: "./assets/toolnest-logo-192.png",
-    tag: `toolnest-reminder-${payload.toolId}`,
-    renotify: true,
-    data: { route: reminder.route },
-  }));
-});
-
 self.addEventListener("notificationclick", (event) => {
   const route = event.notification.data && event.notification.data.route;
   const allowedRoutes = new Set(["quick-notes", "checklist", "study-planner", "about", "dashboard"]);
@@ -167,11 +121,6 @@ self.addEventListener("notificationclick", (event) => {
     }
     return self.clients.openWindow(target.href);
   }));
-});
-
-self.addEventListener("periodicsync", (event) => {
-  // Daily 8 AM delivery is server-scheduled and does not use arbitrary periodic sync.
-  event.waitUntil(Promise.resolve());
 });
 
 async function notifyUpdateAvailableOnce(cacheNames) {

@@ -40,3 +40,9 @@ test("Phase 3 registry entries match the implementation list", () => {
     assert.match(registry, new RegExp(`id:"${id}"`), `${id} should exist in the registry`);
   }
 });
+
+test("speech transcription no longer calls a translation API", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../tools/phase3-tools.js"), "utf8");
+  assert.doesNotMatch(source, /fetch\s*\(|libretranslate\.com/);
+  assert.match(source, /Speech Transcription|Start transcription/);
+});

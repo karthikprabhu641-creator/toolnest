@@ -157,37 +157,64 @@ window.KE = window.KE || {};
   // Utilities
   KE.registerTool("weather-dashboard", function(container){
     container.innerHTML = `<div class="form-row">${fields("weather",[
-      {id:"latitude",label:"Latitude",type:"number",value:"12.9716",attrs:"step=\"0.0001\""},
-      {id:"longitude",label:"Longitude",type:"number",value:"77.5946",attrs:"step=\"0.0001\""}
-    ])}</div><button type="button" class="btn btn-accent" id="weather-run">Get weather</button><div class="result-panel" id="weather-output"></div>`;
-    container.querySelector("#weather-run").onclick = async () => {
-      const lat=container.querySelector("#weather-latitude").value,lon=container.querySelector("#weather-longitude").value,output=container.querySelector("#weather-output");
-      if(!lat||!lon){ U.toast("Enter coordinates.","error"); return; }
-      output.textContent="Loading...";
-      try{
-        const response=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,precipitation&timezone=auto`);
-        if(!response.ok) throw new Error(`Weather request failed (${response.status}).`);
-        const data=await response.json(),current=data.current||{};
-        output.textContent=`Temperature: ${current.temperature_2m ?? "—"} °C\nFeels like: ${current.apparent_temperature ?? "—"} °C\nHumidity: ${current.relative_humidity_2m ?? "—"}%\nWind: ${current.wind_speed_10m ?? "—"} km/h\nPrecipitation: ${current.precipitation ?? "—"} mm`;
-      }catch(error){ output.textContent=error.message||"Could not retrieve weather."; }
+      {id:"temperature",label:"Temperature (°C)",type:"number",value:"32",attrs:"step=\"0.1\""},
+      {id:"humidity",label:"Relative humidity (%)",type:"number",value:"60",attrs:"min=\"0\" max=\"100\""},
+      {id:"wind",label:"Wind speed (km/h)",type:"number",value:"10",attrs:"min=\"0\" step=\"0.1\""}
+    ])}</div><button type="button" class="btn btn-accent" id="weather-run">Estimate feels-like temperature</button><div class="result-panel" id="weather-output">Offline calculator. Enter weather readings you already have; no forecast is fetched.</div>`;
+    container.querySelector("#weather-run").onclick = () => {
+      const temperatureText=container.querySelector("#weather-temperature").value.trim();
+      const humidityText=container.querySelector("#weather-humidity").value.trim();
+      const windText=container.querySelector("#weather-wind").value.trim();
+      const temperature=Number(temperatureText);
+      const humidity=Number(humidityText);
+      const wind=Number(windText);
+      const output=container.querySelector("#weather-output");
+      if(!temperatureText||!humidityText||!windText||!Number.isFinite(temperature)||!Number.isFinite(humidity)||!Number.isFinite(wind)||humidity<0||humidity>100||wind<0){
+        output.textContent="Enter a valid temperature, humidity from 0 to 100%, and non-negative wind speed.";
+        return;
+      }
+      const fahrenheit=temperature*9/5+32;
+      let feelsLike=temperature;
+      let method="No adjustment needed for these conditions.";
+      if(fahrenheit>=80&&humidity>=40){
+        let heatIndex=-42.379+2.04901523*fahrenheit+10.14333127*humidity-0.22475541*fahrenheit*humidity-0.00683783*fahrenheit*fahrenheit-0.05481717*humidity*humidity+0.00122874*fahrenheit*fahrenheit*humidity+0.00085282*fahrenheit*humidity*humidity-0.00000199*fahrenheit*fahrenheit*humidity*humidity;
+        if(humidity<13&&fahrenheit>=80&&fahrenheit<=112) heatIndex-=((13-humidity)/4)*Math.sqrt((17-Math.abs(fahrenheit-95))/17);
+        else if(humidity>85&&fahrenheit>=80&&fahrenheit<=87) heatIndex+=((humidity-85)/10)*((87-fahrenheit)/5);
+        feelsLike=(heatIndex-32)*5/9;
+        method="Estimated heat index.";
+      }else if(temperature<=10&&wind>=4.8){
+        const windPower=Math.pow(wind,0.16);
+        feelsLike=13.12+0.6215*temperature-11.37*windPower+0.3965*temperature*windPower;
+        method="Estimated wind chill.";
+      }
+      output.textContent=`Feels-like estimate: ${feelsLike.toFixed(1)} °C\n${method}\nThis is an approximation, not a live forecast or safety warning.`;
     };
   });
 
   KE.registerTool("air-quality-checker", function(container){
     container.innerHTML = `<div class="form-row">${fields("air",[
-      {id:"latitude",label:"Latitude",type:"number",value:"12.9716",attrs:"step=\"0.0001\""},
-      {id:"longitude",label:"Longitude",type:"number",value:"77.5946",attrs:"step=\"0.0001\""}
-    ])}</div><button type="button" class="btn btn-accent" id="air-run">Check air quality</button><div class="result-panel" id="air-output"></div>`;
-    container.querySelector("#air-run").onclick = async () => {
-      const lat=container.querySelector("#air-latitude").value,lon=container.querySelector("#air-longitude").value,output=container.querySelector("#air-output");
-      if(!lat||!lon){ U.toast("Enter coordinates.","error"); return; }
-      output.textContent="Loading...";
-      try{
-        const url=`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide&timezone=auto`;
-        const response=await fetch(url); if(!response.ok) throw new Error(`Air-quality request failed (${response.status}).`);
-        const data=await response.json(),current=data.current||{};
-        output.textContent=`US AQI: ${current.us_aqi ?? "—"}\nPM2.5: ${current.pm2_5 ?? "—"} μg/m³\nPM10: ${current.pm10 ?? "—"} μg/m³\nOzone: ${current.ozone ?? "—"} μg/m³\nNO₂: ${current.nitrogen_dioxide ?? "—"} μg/m³`;
-      }catch(error){ output.textContent=error.message||"Could not retrieve air quality."; }
+      {id:"aqi",label:"US AQI value",type:"number",value:"50",attrs:"min=\"0\" max=\"500\""}
+    ])}</div><button type="button" class="btn btn-accent" id="air-run">Show local health guide</button><div class="result-panel" id="air-output">Enter an AQI reading from a source you trust. No location or air-quality service is contacted.</div>`;
+    container.querySelector("#air-run").onclick = () => {
+      const valueText=container.querySelector("#air-aqi").value.trim();
+      const value=Number(valueText);
+      const output=container.querySelector("#air-output");
+      if(!valueText||!Number.isInteger(value)||value<0||value>500){
+        output.textContent="Enter a whole-number AQI from 0 to 500.";
+        return;
+      }
+      const guidance=value<=50
+        ? ["Good","Air quality is satisfactory; ordinary outdoor activity is generally suitable."]
+        : value<=100
+          ? ["Moderate","Sensitive people may consider reducing prolonged, intense outdoor activity."]
+          : value<=150
+            ? ["Unhealthy for sensitive groups","Children, older adults, and people with heart or lung conditions should reduce prolonged outdoor exertion."]
+            : value<=200
+              ? ["Unhealthy","Consider reducing prolonged outdoor exertion; sensitive groups should avoid it."]
+              : value<=300
+                ? ["Very unhealthy","Reduce outdoor activity and follow local public-health guidance."]
+                : ["Hazardous","Avoid outdoor exertion and follow local emergency or public-health guidance."];
+      output.textContent=`US AQI: ${value}\nCategory: ${guidance[0]}\n${guidance[1]}\nThis guide does not measure local air quality.`;
     };
   });
 
@@ -229,17 +256,21 @@ window.KE = window.KE || {};
   });
 
   KE.registerTool("download-speed-test", function(container){
-    container.innerHTML = `<button type="button" class="btn btn-accent" id="speed-run">Run download test</button><div class="result-panel" id="speed-output">Uses a small public test image and reports approximate browser download speed.</div>`;
-    container.querySelector("#speed-run").onclick = async () => {
-      const output=container.querySelector("#speed-output"); output.textContent="Testing...";
-      const url=`https://picsum.photos/1200/800?toolnest=${Date.now()}`;
-      const start=performance.now();
-      try{
-        const response=await fetch(url,{cache:"no-store"}); if(!response.ok) throw new Error("Speed test download failed.");
-        const blob=await response.blob(); const seconds=(performance.now()-start)/1000;
-        const mbps=(blob.size*8/1000000)/seconds;
-        output.textContent=`Downloaded: ${U.formatBytes(blob.size)}\nTime: ${seconds.toFixed(2)} s\nApproximate speed: ${mbps.toFixed(2)} Mbps`;
-      }catch(error){ output.textContent=error.message||"Could not run the test."; }
+    container.innerHTML = `<button type="button" class="btn btn-accent" id="speed-run">Read connection estimate</button><div class="result-panel" id="speed-output">Reads the browser's network estimate; it does not download test data.</div>`;
+    container.querySelector("#speed-run").onclick = () => {
+      const output=container.querySelector("#speed-output");
+      const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+      if(!connection){
+        output.textContent="This browser does not expose a connection estimate. No download was performed.";
+        return;
+      }
+      output.textContent=[
+        `Connection type: ${connection.effectiveType||"Not reported"}`,
+        `Estimated downlink: ${Number.isFinite(connection.downlink)?`${connection.downlink} Mbps`:"Not reported"}`,
+        `Estimated round-trip time: ${Number.isFinite(connection.rtt)?`${connection.rtt} ms`:"Not reported"}`,
+        `Data saver: ${connection.saveData?"On":"Off or not reported"}`,
+        "Values are browser estimates, not a measured speed test.",
+      ].join("\n");
     };
   });
 
@@ -254,14 +285,16 @@ window.KE = window.KE || {};
   });
 
   KE.registerTool("internet-ip-information", function(container){
-    container.innerHTML = `<button type="button" class="btn btn-accent" id="ip-run">Get network information</button><div class="result-panel" id="ip-output"></div><div class="helper-text">Network location and IP details are retrieved from ipapi.co.</div>`;
-    container.querySelector("#ip-run").onclick = async () => {
-      const output=container.querySelector("#ip-output"); output.textContent="Loading...";
-      try{
-        const response=await fetch("https://ipapi.co/json/"); if(!response.ok) throw new Error(`Lookup failed (${response.status}).`);
-        const data=await response.json();
-        output.textContent=`IP: ${data.ip||"—"}\nCity: ${data.city||"—"}\nRegion: ${data.region||"—"}\nCountry: ${data.country_name||data.country||"—"}\nISP: ${data.org||"—"}\nTimezone: ${data.timezone||"—"}`;
-      }catch(error){ output.textContent=error.message||"Could not retrieve network information."; }
+    container.innerHTML = `<button type="button" class="btn btn-accent" id="ip-run">Inspect local connection</button><div class="result-panel" id="ip-output"></div><div class="helper-text">Shows information already exposed by your browser. ToolNest does not look up or send your public IP address.</div>`;
+    container.querySelector("#ip-run").onclick = () => {
+      const output=container.querySelector("#ip-output");
+      const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+      output.textContent=[
+        `Online status: ${navigator.onLine?"Online":"Offline"}`,
+        `Connection type: ${connection&&connection.effectiveType||"Not exposed by this browser"}`,
+        `Estimated downlink: ${connection&&Number.isFinite(connection.downlink)?`${connection.downlink} Mbps`:"Not exposed by this browser"}`,
+        `Estimated latency: ${connection&&Number.isFinite(connection.rtt)?`${connection.rtt} ms`:"Not exposed by this browser"}`,
+      ].join("\n");
     };
   });
 
