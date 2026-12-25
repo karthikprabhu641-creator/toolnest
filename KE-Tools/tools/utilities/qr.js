@@ -84,7 +84,8 @@ KE.registerTool("qr", function (container) {
       case "wifi": {
         const ssid = v("#f-ssid"); if (!ssid) throw new Error("Enter a network name.");
         const pass = v("#f-pass"); const sec = container.querySelector("#f-sec").value;
-        return `WIFI:T:${sec};S:${ssid};P:${sec === "nopass" ? "" : pass};H:false;;`;
+        const escapeWifi = value => value.replace(/([\\;,":])/g, "\\$1");
+        return `WIFI:T:${sec};S:${escapeWifi(ssid)};P:${sec === "nopass" ? "" : escapeWifi(pass)};H:false;;`;
       }
       case "email": {
         const email = v("#f-email"); if (!email) throw new Error("Enter an email address.");

@@ -18,6 +18,7 @@
   });
 
   document.addEventListener("DOMContentLoaded", () => {
+    initLowEndMode();
     KE.Theme.init();
     initInstallPrompt();
     initServiceWorkerUpdates();
@@ -224,6 +225,13 @@
     document.body.classList.remove("install-prompt-open");
     const appShell = document.getElementById("app-shell");
     if(appShell) appShell.inert = false;
+  }
+
+  function initLowEndMode(){
+    const memory = navigator.deviceMemory || 8;
+    const cores = navigator.hardwareConcurrency || 8;
+    const lowEnd = memory <= 4 || cores <= 4;
+    document.documentElement.classList.toggle("low-end", lowEnd);
   }
 
   function initContentProtection(){

@@ -47,9 +47,14 @@ KE.registerTool("base64", function(container){
     if(!text){ KE.Utils.toast("Enter some text first.", "error"); return; }
     try{
       if(mode === "encode"){
-        output.textContent = btoa(unescape(encodeURIComponent(text)));
+        const bytes = new TextEncoder().encode(text);
+        let binary = "";
+        bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+        output.textContent = btoa(binary);
       } else {
-        output.textContent = decodeURIComponent(escape(atob(text.trim())));
+        const binary = atob(text.trim());
+        const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+        output.textContent = new TextDecoder("utf-8", { fatal:true }).decode(bytes);
       }
       output.className = "code-output";
     }catch(e){

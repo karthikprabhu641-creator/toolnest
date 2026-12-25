@@ -13,6 +13,33 @@ KE.registerTool = function(id, renderFn){
 
 KE.Router = (function(){
   const main = () => document.getElementById("main-content");
+  let toolManifestPromise = null;
+  const toolModuleLoads = new Map();
+  const libraryLoads = new Map();
+  const TOOL_LIBRARIES = {
+    pdfjs:[
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"
+    ],
+    pdflib:[
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"
+    ],
+    pdfmake:[
+      "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js",
+      "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"
+    ],
+    tesseract:[
+      "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"
+    ],
+    qr:[
+      "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
+    ],
+    barcode:[
+      "https://cdnjs.cloudflare.com/ajax/libs/JsBarcode/3.11.6/JsBarcode.all.min.js"
+    ],
+    three:[
+      "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"
+    ]
+  };
   const DASHBOARD_PINS_KEY = "dashboard-pinned-tools";
   const DASHBOARD_HIDDEN_CATEGORIES_KEY = "dashboard-hidden-categories";
   const DEFAULT_DASHBOARD_TOOLS = ["sgpa","json","compressor","qr"];
@@ -108,7 +135,7 @@ KE.Router = (function(){
       renderAbout(container);
     } else if(route === "favorites"){
       renderFavoritesPage(container);
-    } else if(KE.tools[route]){
+    } else if(KE.getTool(route)){
       renderToolPage(route, container);
     } else {
       renderNotFound(container, route);
@@ -346,6 +373,65 @@ KE.Router = (function(){
     container.appendChild(wrap);
   }
 
+  function getToolManifest(){
+    if(!toolManifestPromise){
+      toolManifestPromise = fetch("tools/module-manifest.json", { cache:"force-cache" })
+        .then(response => {
+          if(!response.ok) throw new Error(`Tool module manifest failed: ${response.status}`);
+          return response.json();
+        });
+    }
+    return toolManifestPromise;
+  }
+
+  function loadToolModule(id){
+    if(KE.tools[id]) return Promise.resolve();
+    if(toolModuleLoads.has(id)) return toolModuleLoads.get(id);
+    const promise = getToolManifest()
+      .then(manifest => {
+        const src = manifest[id];
+        if(!src) throw new Error(`No module is registered for ${id}`);
+        return KE.Utils.loadScript(src);
+      })
+      .then(() => {
+        if(!KE.tools[id]) throw new Error(`The ${id} tool module did not register`);
+      });
+    toolModuleLoads.set(id, promise);
+    return promise;
+  }
+
+  function loadToolLibraries(id){
+    const libs = [];
+    const pdfIds = new Set([
+      "merge","split","extract","delete-pages","reorder","rotate-pdf","images-to-pdf","pdf-editor",
+      "write-document","pdf-compress","scan-to-pdf","pdf-ocr","pdf-password-protect","pdf-metadata",
+      "pdf-editor","pdf-form-field-finder","pdf-form-filler","pdf-text-redactor","pdf-compare",
+      "pdf-page-size-normalizer","pdf-scan-deskewer","pdf-batch-page-exporter","pdf-table-extractor",
+      "pdf-link-extractor","pdf-attachment-extractor"
+    ]);
+    if(pdfIds.has(id)) libs.push("pdflib");
+    if(["pdf-to-images","pdf-editor","pdf-compress","scan-to-pdf","pdf-ocr","pdf-scan-deskewer",
+      "pdf-batch-page-exporter","pdf-form-field-finder","pdf-form-filler","pdf-text-redactor","pdf-compare",
+      "pdf-page-size-normalizer","pdf-table-extractor","pdf-link-extractor","pdf-attachment-extractor",
+      "pdf-metadata"].includes(id)){
+      libs.push("pdfjs");
+    }
+    if(["write-document","pdf-editor","pdf-scan-deskewer","pdf-batch-page-exporter","pdf-ocr","pdf-compress"].includes(id)){
+      libs.push("pdfmake");
+    }
+    if(["pdf-ocr","scan-to-pdf","pdf-editor"].includes(id)) libs.push("tesseract");
+    if(id === "qr") libs.push("qr");
+    if(id === "barcode") libs.push("barcode");
+    if(id === "dice") libs.push("three");
+    const unique = [...new Set(libs)];
+    return Promise.all(unique.map(name => {
+      if(libraryLoads.has(name)) return libraryLoads.get(name);
+      const promise = Promise.all(TOOL_LIBRARIES[name].map(src => KE.Utils.loadScript(src)));
+      libraryLoads.set(name, promise);
+      return promise;
+    }));
+  }
+
   function renderToolPage(id, container){
     const t = KE.getTool(id);
     KE.Recent.push(id);
@@ -397,14 +483,24 @@ KE.Router = (function(){
     card.appendChild(body);
 
     container.appendChild(card);
+    body.innerHTML = `<div class="helper-text" role="status">Loading ${KE.Utils.escapeHtml(t.name)}...</div>`;
 
-    try{
-      KE.tools[id](body);
-      activeCleanup = typeof body._cleanup === "function" ? body._cleanup : null;
-    }catch(e){
-      console.error(e);
-      body.innerHTML = `<div class="code-output error-text">This tool hit an unexpected error: ${KE.Utils.escapeHtml(e.message)}. Try reloading the page.</div>`;
-    }
+    Promise.all([loadToolModule(id), loadToolLibraries(id)])
+      .then(() => {
+        if(currentRoute() !== id || !container.isConnected) return;
+        body.innerHTML = "";
+        try{
+          KE.tools[id](body);
+          activeCleanup = typeof body._cleanup === "function" ? body._cleanup : null;
+        }catch(e){
+          console.error(e);
+          body.innerHTML = `<div class="code-output error-text">This tool hit an unexpected error: ${KE.Utils.escapeHtml(e.message)}. Try reloading the page.</div>`;
+        }
+      })
+      .catch(e => {
+        console.error(e);
+        body.innerHTML = `<div class="code-output error-text">${KE.Utils.escapeHtml(e.message || "Could not load this tool.")}</div>`;
+      });
   }
 
   function populateToolHelp(panel, id, body){

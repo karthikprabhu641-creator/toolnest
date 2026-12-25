@@ -18,7 +18,9 @@ KE.registerTool("jwt", function(container){
   function base64UrlDecode(str){
     str = str.replace(/-/g,"+").replace(/_/g,"/");
     while(str.length % 4) str += "=";
-    return decodeURIComponent(escape(atob(str)));
+    const binary = atob(str);
+    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+    return new TextDecoder("utf-8", { fatal:true }).decode(bytes);
   }
 
   container.querySelector("#jwt-clear").addEventListener("click", () => { input.value=""; resultBox.innerHTML=""; });

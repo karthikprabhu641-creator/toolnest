@@ -1262,3 +1262,34 @@ button,.btn,.nav-item,.nav-group-toggle,.bn-item,.tool-card,.fav-star,
   .install-actions{ flex-direction:column; }
   .install-actions .btn{ width:100%; }
 }
+
+/* Hardware-aware rendering fallbacks for low-memory/low-core devices.
+   These remove compositing-heavy effects but preserve existing animations. */
+html.low-end body::before,
+html.low-end body::after{
+  display:none;
+  animation:none;
+}
+html.low-end *,
+html.low-end *::before,
+html.low-end *::after{
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  text-shadow:none !important;
+}
+html.low-end .tool-card,
+html.low-end .category-band,
+html.low-end .card,
+html.low-end .sidebar,
+html.low-end .bottom-nav,
+html.low-end .search-modal,
+html.low-end .modal,
+html.low-end .install-card,
+html.low-end .toast,
+html.low-end .dropdown-menu{
+  box-shadow:0 1px 4px rgba(56,54,48,.10) !important;
+}
+html.low-end .category-band,
+html.low-end .tool-card{
+  contain:layout style paint;
+}

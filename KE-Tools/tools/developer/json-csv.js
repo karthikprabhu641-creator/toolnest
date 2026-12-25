@@ -67,7 +67,24 @@ KE.registerTool("json-csv", function(container){
   }
 
   function csvToJson(text){
-    const rows = text.replace(/\r\n/g,"\n").split("\n").filter(r => r.trim() !== "");
+    const normalized = text.replace(/\r\n/g,"\n").replace(/\r/g,"\n");
+    const rows = [];
+    let row = "";
+    let inQuotes = false;
+    for(let i=0;i<normalized.length;i++){
+      const ch=normalized[i];
+      if(ch === '"'){
+        if(inQuotes && normalized[i+1] === '"'){ row += '""'; i++; }
+        else inQuotes=!inQuotes;
+        row += ch;
+      }else if(ch === "\n" && !inQuotes){
+        if(row.trim() !== "") rows.push(row);
+        row="";
+      }else{
+        row += ch;
+      }
+    }
+    if(row.trim() !== "") rows.push(row);
     if(rows.length < 1) throw new Error("CSV appears to be empty.");
     const headers = parseCsvLine(rows[0]);
     return rows.slice(1).map(row => {

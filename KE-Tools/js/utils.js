@@ -5,6 +5,26 @@
 window.KE = window.KE || {};
 
 KE.Utils = (function(){
+  const scriptLoads = new Map();
+
+  function loadScript(src){
+    if(scriptLoads.has(src)) return scriptLoads.get(src);
+    const promise = new Promise((resolve, reject) => {
+      const existing = Array.from(document.scripts).find(script => script.src === new URL(src, document.baseURI).href);
+      if(existing){
+        resolve();
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = src;
+      script.async = true;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error(`Could not load ${src}`));
+      document.head.appendChild(script);
+    });
+    scriptLoads.set(src, promise);
+    return promise;
+  }
 
   function escapeHtml(str){
     return String(str)
@@ -527,6 +547,6 @@ KE.Utils = (function(){
     createFilenameField, sanitizeFilenameBase,
     downloadText, downloadBlob, readFileAsText, readFileAsDataURL,
     readFileAsArrayBuffer, loadImage, el, toast, clamp, isValidNumber,
-    parsePageRange, renderPdfThumbnails, mediaPreviewKind
+    parsePageRange, renderPdfThumbnails, mediaPreviewKind, loadScript
   };
 })();
