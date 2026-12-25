@@ -30,8 +30,6 @@ providers may have their own terms and limits.
    When a new app version is ready, choose **Update now** to reload or **Later**
    to keep working; an older installed version may reload once while switching
    to this update flow.
-   Local reminders can be enabled in About ToolNest. Delivery depends on
-   browser support and the app remaining open.
 
 ## Content protection
 
@@ -67,11 +65,7 @@ references. These are local text heuristics, not generative AI; verify
 important details against the source. Scanned PDFs can be processed with the
 existing OCR tool first.
 
-## Local reminders and external requests
-
-Notifications and reminders are scheduled on-device only. They are not sent
-through a server or push provider and may not fire if the browser suspends or
-closes ToolNest.
+## External requests
 
 The API Request Composer only generates a code example; it does not contact the
 URL. Running that generated code yourself may contact the endpoint and is

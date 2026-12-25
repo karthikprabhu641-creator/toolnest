@@ -536,9 +536,6 @@ KE.Router = (function(){
       </p>
       <p style="color:var(--cyan);font-size:15px;font-weight:700;margin-top:22px;">One place. Many tools. Zero clutter.</p>`;
     container.appendChild(card);
-    const reminders = KE.Utils.el("div");
-    container.appendChild(reminders);
-    KE.Reminders.mountSettings(reminders);
   }
 
   function renderNotFound(container, route){

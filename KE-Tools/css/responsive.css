@@ -183,8 +183,6 @@
     height:auto;
   }
   .card{ padding:16px; }
-  .reminder-card{ margin-top:12px; padding:10px 12px; }
-  .reminder-card h3{ font-size:14px; }
   .auth-card{ padding:26px 20px 22px; }
   .page-head h1{ font-size:20px; }
 }

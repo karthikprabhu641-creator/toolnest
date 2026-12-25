@@ -5,22 +5,21 @@ const test = require("node:test");
 
 const root = path.join(__dirname, "..");
 
-test("reminders are stored and scheduled locally without server or push APIs", () => {
-  const reminders = fs.readFileSync(path.join(root, "js/reminders.js"), "utf8");
-  const serviceWorker = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
-  assert.match(reminders, /KE\.Storage\.set/);
-  assert.match(reminders, /setTimeout/);
-  assert.match(reminders, /Notification\.requestPermission/);
-  assert.doesNotMatch(reminders, /fetch\s*\(|pushManager|PushManager|\/api\/reminders/);
-  assert.doesNotMatch(serviceWorker, /addEventListener\(["']push["']/);
-  for(const endpoint of ["api/reminders/config.js", "api/reminders/schedule.js", "api/reminders/deliver.js"]){
-    assert.equal(fs.existsSync(path.join(root, endpoint)), false, `${endpoint} should be removed`);
+test("notification controls and runtime have been removed from both app versions", () => {
+  for(const file of [
+    "index.html",
+    "js/router.js",
+    "tools/extra-tools.js",
+    "service-worker.js",
+    "www/index.html",
+    "www/js/router.js",
+    "www/tools/extra-tools.js",
+    "www/service-worker.js",
+  ]){
+    const source = fs.readFileSync(path.join(root, file), "utf8");
+    assert.doesNotMatch(source, /KE\.Reminders|js\/reminders\.js|Notification\.requestPermission|showNotification|notificationclick/);
   }
-});
-
-test("the packaged mobile app uses local reminders too", () => {
-  const reminders = fs.readFileSync(path.join(root, "www/js/reminders.js"), "utf8");
-  const serviceWorker = fs.readFileSync(path.join(root, "www/service-worker.js"), "utf8");
-  assert.doesNotMatch(reminders, /fetch\s*\(|pushManager|PushManager|\/api\/reminders/);
-  assert.doesNotMatch(serviceWorker, /addEventListener\(["']push["']/);
+  for(const file of ["js/reminders.js", "www/js/reminders.js"]){
+    assert.equal(fs.existsSync(path.join(root, file)), false, `${file} should be removed`);
+  }
 });

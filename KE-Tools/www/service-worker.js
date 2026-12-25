@@ -20,7 +20,6 @@ const CORE_ASSETS = [
   "./js/utils.js",
   "./js/icons.js",
   "./js/storage.js",
-  "./js/reminders.js",
   "./js/theme.js",
   "./js/favorites.js",
   "./js/recent.js",
@@ -47,25 +46,6 @@ const CORE_ASSETS = [
   "./assets/fonts/sora-latin.woff2",
   "./assets/fonts/sora-latin-ext.woff2"
 ];
-
-self.addEventListener("notificationclick", (event) => {
-  const route = event.notification.data && event.notification.data.route;
-  const allowedRoutes = new Set(["quick-notes", "checklist", "study-planner", "dashboard"]);
-  event.notification.close();
-  if (!allowedRoutes.has(route)) return;
-
-  const target = new URL(self.registration.scope);
-  target.hash = `/${route}`;
-  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
-    for (const client of clients) {
-      if (new URL(client.url).origin === target.origin) {
-        await client.navigate(target.href);
-        return client.focus();
-      }
-    }
-    return self.clients.openWindow(target.href);
-  }));
-});
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

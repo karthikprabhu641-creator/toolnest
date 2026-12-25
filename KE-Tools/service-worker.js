@@ -24,7 +24,6 @@ const CORE_ASSETS = [
   "./js/utils.js",
   "./js/icons.js",
   "./js/storage.js",
-  "./js/reminders.js",
   "./js/theme.js",
   "./js/favorites.js",
   "./js/recent.js",
@@ -104,51 +103,6 @@ const CORE_ASSETS = [
   "./assets/textures/paper-orange.webp"
 ];
 
-self.addEventListener("notificationclick", (event) => {
-  const route = event.notification.data && event.notification.data.route;
-  const allowedRoutes = new Set(["quick-notes", "checklist", "study-planner", "about", "dashboard"]);
-  event.notification.close();
-  if (!allowedRoutes.has(route)) return;
-
-  const target = new URL(self.registration.scope);
-  target.hash = `/${route}`;
-  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
-    for (const client of clients) {
-      if (new URL(client.url).origin === target.origin) {
-        await client.navigate(target.href);
-        return client.focus();
-      }
-    }
-    return self.clients.openWindow(target.href);
-  }));
-});
-
-async function notifyUpdateAvailableOnce(cacheNames) {
-  try {
-    if (!self.registration || typeof self.registration.showNotification !== "function") return;
-    if (typeof Notification !== "undefined" && Notification.permission !== "granted") return;
-    const isUpdate = cacheNames.some(name => {
-      const match = /^ke-tools-v(\d+)$/.exec(name);
-      return match && name !== CACHE_NAME && Number(match[1]) >= UPDATE_PROMPT_CACHE_VERSION;
-    });
-    if (!isUpdate) return;
-    const cache = await caches.open("ke-tools-update-notify-v1");
-    const dedupeReq = `./update-notified-${encodeURIComponent(CACHE_NAME)}.sent`;
-    if (await cache.match(dedupeReq)) return;
-    await cache.put(dedupeReq, new Response("sent"));
-    await self.registration.showNotification("ToolNest update available", {
-      body: "A new version of ToolNest is ready. Tap to open App updates and reload.",
-      icon: "./assets/toolnest-logo-192.png",
-      badge: "./assets/toolnest-logo-192.png",
-      tag: `toolnest-update-${CACHE_NAME}`,
-      renotify: false,
-      data: { route: "about" },
-    });
-  } catch {
-    // Ignore when notification permission is not granted or unsupported.
-  }
-}
-
 self.addEventListener("install", (event) => {
   event.waitUntil(
     Promise.all([
@@ -161,10 +115,7 @@ self.addEventListener("install", (event) => {
           const match = /^ke-tools-v(\d+)$/.exec(name);
           return match && Number(match[1]) < UPDATE_PROMPT_CACHE_VERSION;
         });
-        return Promise.all([
-          hasLegacyCache ? self.skipWaiting() : Promise.resolve(),
-          notifyUpdateAvailableOnce(names),
-        ]);
+        return hasLegacyCache ? self.skipWaiting() : Promise.resolve();
       }),
     ])
   );

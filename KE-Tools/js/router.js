@@ -776,9 +776,6 @@ KE.Router = (function(){
     if(window.KE && window.KE.MobilePromo){
       window.KE.MobilePromo.mountAbout(container);
     }
-    const reminders = KE.Utils.el("div");
-    container.appendChild(reminders);
-    KE.Reminders.mountSettings(reminders);
     const updateCard = KE.Utils.el("section", { class:"card pwa-about-updates" }, [
       KE.Utils.el("h3", {}, "App updates"),
       KE.Utils.el("p", { class:"helper-text" }, "ToolNest checks for new versions automatically. Update controls appear here when an update is ready."),
